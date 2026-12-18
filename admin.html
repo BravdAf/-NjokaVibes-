@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NjokaVibes — Tableau de bord admin</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#fff8f0;color:#1d1d1d}
+  header{background:#3b0764;color:#fff;padding:16px 20px}
+  main{max-width:1180px;margin:0 auto;padding:20px}
+  .card{background:#fff;border:1px solid #ead9c2;border-radius:14px;padding:16px;margin:14px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .stat{font-size:30px;font-weight:800}
+  input,select,button{font:inherit;padding:9px 11px;border-radius:9px;border:1px solid #bbb}
+  button{cursor:pointer;background:#6d28d9;color:#fff;border:0}
+  button.secondary{background:#eee;color:#222} button.danger{background:#b91c1c}
+  button.approve{background:#15803d} button.reject{background:#b45309}
+  table{width:100%;border-collapse:collapse;background:#fff}
+  th,td{padding:10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top;font-size:14px}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;background:#eee}
+  .pending{background:#fef3c7}.approved{background:#dcfce7}.rejected{background:#fee2e2}
+  .filters{display:flex;flex-wrap:wrap;gap:10px}.hidden{display:none}.muted{color:#666}
+  @media(max-width:760px){table,thead,tbody,tr,th,td{display:block}thead{display:none}td{border:0}tr{border-bottom:2px solid #eee;padding:8px 0}}
+</style>
+</head>
+<body>
+<header><h1>NjokaVibes — Admin</h1><p>Qui ajoute des événements, modération et réservations.</p></header>
+<main>
+  <section id="configWarning" class="card hidden">
+    <strong>Configuration à faire :</strong> remplace <code>SUPABASE_URL</code> et <code>SUPABASE_ANON_KEY</code>
+    en haut du script par l’URL et la clé <em>anon/public</em> de ton projet Supabase.
+    Ne mets jamais la clé <code>service_role</code> ici.
+  </section>
+
+  <section id="loginCard" class="card">
+    <h2>Connexion administrateur</h2>
+    <form id="loginForm">
+      <label>Courriel<br><input id="email" type="email" required autocomplete="username"></label><br><br>
+      <label>Mot de passe<br><input id="password" type="password" required autocomplete="current-password"></label><br><br>
+      <button type="submit">Se connecter</button>
+      <p id="loginMsg" class="muted"></p>
+    </form>
+  </section>
+
+  <section id="dashboard" class="hidden">
+    <div class="card">
+      <button id="refreshBtn">Actualiser</button>
+      <button id="logoutBtn" class="secondary">Se déconnecter</button>
+      <span id="who" class="muted"></span>
+    </div>
+    <div class="grid">
+      <div class="card"><div class="stat" id="statTotal">0</div>Événements reçus</div>
+      <div class="card"><div class="stat" id="statPending">0</div>En attente</div>
+      <div class="card"><div class="stat" id="statApproved">0</div>Approuvés</div>
+      <div class="card"><div class="stat" id="statRejected">0</div>Refusés</div>
+      <div class="card"><div class="stat" id="statOrganizers">0</div>Organisateurs distincts</div>
+      <div class="card"><div class="stat" id="statReservations">0</div>Réservations</div>
+    </div>
+
+    <section class="card">
+      <h2>Événements et organisateurs</h2>
+      <div class="filters">
+        <input id="search" type="search" placeholder="Rechercher titre, organisateur, courriel, téléphone…">
+        <select id="statusFilter">
+          <option value="">Tous les statuts</option>
+          <option value="pending">En attente</option>
+          <option value="approved">Approuvés</option>
+          <option value="rejected">Refusés</option>
+        </select>
+        <select id="cityFilter"><option value="">Toutes les villes</option></select>
+      </div>
+      <p id="msg" class="muted"></p>
+      <table>
+        <thead><tr>
+          <th>Reçu le</th><th>Événement</th><th>Organisateur</th><th>Date / lieu</th>
+          <th>Prix / capacité</th><th>Réservations</th><th>Statut</th><th>Actions</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </section>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+"use strict";
+// === CONFIGURATION (clé anon/public seulement, jamais service_role) ===
+const SUPABASE_URL = "https://pfpjeouewvuvfaedoafx.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_vvBk57JKujLiuS8TNt0plw_m5-ubQjQ";
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+let db = null;
+let events = [];
+let reservations = [];
+
+if (SUPABASE_URL.includes("REMPLACER") || SUPABASE_ANON_KEY.includes("REMPLACER")) {
+  $("configWarning").classList.remove("hidden");
+} else {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+}
+
+async function requireAdmin(user) {
+  const { data, error } = await db.from("njoka_admins").select("user_id,email").eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  if (!data) throw new Error("Ce compte n’est pas dans njoka_admins. Ajoute-le d’abord dans Supabase.");
+}
+
+async function loadData() {
+  $("msg").textContent = "Chargement…";
+  const [ev, res] = await Promise.all([
+    db.from("njoka_events").select("*").order("created_at", { ascending: false }),
+    db.from("njoka_reservations").select("id,event_id,quantity,status,created_at").order("created_at", { ascending: false })
+  ]);
+  if (ev.error) throw ev.error;
+  if (res.error) throw res.error;
+  events = ev.data || [];
+  reservations = res.data || [];
+  render();
+}
+
+function reservationCount(eventId) {
+  return reservations
+    .filter((r) => r.event_id === eventId && r.status !== "cancelled")
+    .reduce((sum, r) => sum + Number(r.quantity || 0), 0);
+}
+
+function render() {
+  $("statTotal").textContent = events.length;
+  $("statPending").textContent = events.filter((e) => e.status === "pending").length;
+  $("statApproved").textContent = events.filter((e) => e.status === "approved").length;
+  $("statRejected").textContent = events.filter((e) => e.status === "rejected").length;
+  $("statOrganizers").textContent = new Set(events.map((e) =>
+    (e.organizer_email || e.organizer_phone || e.organizer_name || "").toLowerCase()
+  )).size;
+  $("statReservations").textContent = reservations.filter((r) => r.status !== "cancelled")
+    .reduce((sum, r) => sum + Number(r.quantity || 0), 0);
+
+  const cities = [...new Set(events.map((e) => e.city).filter(Boolean))].sort();
+  const currentCity = $("cityFilter").value;
+  $("cityFilter").innerHTML = '<option value="">Toutes les villes</option>' +
+    cities.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  $("cityFilter").value = cities.includes(currentCity) ? currentCity : "";
+
+  const q = $("search").value.trim().toLowerCase();
+  const status = $("statusFilter").value;
+  const city = $("cityFilter").value;
+  const filtered = events.filter((e) => {
+    const hay = [e.title,e.organizer_name,e.organizer_email,e.organizer_phone,e.city,e.venue]
+      .join(" ").toLowerCase();
+    return (!q || hay.includes(q)) && (!status || e.status === status) && (!city || e.city === city);
+  });
+
+  $("rows").innerHTML = filtered.map((e) => `
+    <tr>
+      <td>${esc(new Date(e.created_at).toLocaleString("fr-CA"))}</td>
+      <td><strong>${esc(e.title)}</strong><br><span class="muted">${esc(e.description || "")}</span>
+        ${e.image_url ? `<br><a href="${esc(e.image_url)}" target="_blank" rel="noopener">Image</a>` : ""}</td>
+      <td><strong>${esc(e.organizer_name)}</strong><br>${esc(e.organizer_email || "")}<br>
+        ${esc(e.organizer_phone || "")}<br><span class="muted">${esc(e.organizer_city || "")}</span></td>
+      <td>${esc(new Date(e.event_date).toLocaleString("fr-CA"))}<br>${esc(e.venue || "")}<br>${esc(e.city)}</td>
+      <td>${e.price_cad == null ? "—" : esc(e.price_cad) + " $"}<br>Capacité : ${esc(e.capacity ?? "—")}</td>
+      <td>${reservationCount(e.id)}</td>
+      <td><span class="badge ${esc(e.status)}">${esc(e.status)}</span></td>
+      <td>
+        <button class="approve" data-action="approved" data-id="${esc(e.id)}">Approuver</button>
+        <button class="reject" data-action="rejected" data-id="${esc(e.id)}">Refuser</button>
+        <button class="danger" data-action="delete" data-id="${esc(e.id)}">Supprimer</button>
+      </td>
+    </tr>`).join("") || '<tr><td colspan="8">Aucun événement pour ces filtres.</td></tr>';
+  $("msg").textContent = `${filtered.length} événement(s) affiché(s).`;
+}
+
+async function setStatus(id, status) {
+  const { data: { user } } = await db.auth.getUser();
+  const { error } = await db.from("njoka_events")
+    .update({ status, reviewed_by: user.id, reviewed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq("id", id);
+  if (error) throw error;
+  await loadData();
+}
+
+$("rows").addEventListener("click", async (event) => {
+  const btn = event.target.closest("button[data-action]");
+  if (!btn) return;
+  try {
+    if (btn.dataset.action === "delete") {
+      if (!confirm("Supprimer définitivement cet événement et ses réservations ?")) return;
+      const { error } = await db.from("njoka_events").delete().eq("id", btn.dataset.id);
+      if (error) throw error;
+      await loadData();
+    } else {
+      await setStatus(btn.dataset.id, btn.dataset.action);
+    }
+  } catch (err) { $("msg").textContent = "Erreur : " + err.message; }
+});
+
+["search","statusFilter","cityFilter"].forEach((id) =>
+  $(id).addEventListener("input", render));
+
+$("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!db) { $("loginMsg").textContent = "Configure d’abord SUPABASE_URL et la clé anon."; return; }
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email: $("email").value.trim(), password: $("password").value
+    });
+    if (error) throw error;
+    await requireAdmin(data.user);
+    $("who").textContent = "Connecté : " + data.user.email;
+    $("loginCard").classList.add("hidden");
+    $("dashboard").classList.remove("hidden");
+    await loadData();
+  } catch (err) { $("loginMsg").textContent = "Erreur : " + err.message; }
+});
+
+$("refreshBtn").addEventListener("click", () => loadData().catch((e) => $("msg").textContent = e.message));
+$("logoutBtn").addEventListener("click", async () => {
+  await db.auth.signOut();
+  location.reload();
+});
+</script>
+</body>
+</html>
