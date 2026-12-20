@@ -4,7 +4,16 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<meta name="theme-color" content="#14104a" />
+<meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="NjokaVibes" />
 <title>NjokaVibes — Les événements de la diaspora, près de chez vous</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -2101,5 +2110,174 @@ sb.auth.onAuthStateChange(function(){refresh()});
 refresh();
 })();
 </script>
+<!-- NjokaVibes PWA : bouton d'installation FR/EN + enregistrement du service worker -->
+<style>
+  #njokaInstallWrap{position:fixed;right:16px;bottom:16px;z-index:9998;display:none;align-items:center;gap:6px}
+  #njokaInstallBtn{background:#14104a;color:#fff;border:2px solid #f96d00;border-radius:999px;
+    padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;box-shadow:0 10px 30px rgba(20,16,74,.35)}
+  #njokaInstallBtn:hover{background:#241a6e}
+  #njokaInstallBtn:focus-visible,#njokaInstallClose:focus-visible,#njokaIosClose:focus-visible{
+    outline:3px solid #f96d00;outline-offset:2px}
+  #njokaInstallClose{background:#fff;color:#14104a;border:1px solid #ddd5f2;border-radius:999px;
+    width:32px;height:32px;font:inherit;font-weight:800;cursor:pointer;line-height:1}
+  #njokaIosHelp{position:fixed;left:16px;right:16px;bottom:76px;z-index:9999;display:none;
+    max-width:440px;margin:0 auto;background:#fff;color:#171238;border:1px solid #ddd5f2;
+    border-radius:18px;padding:18px 20px;box-shadow:0 18px 44px rgba(20,16,74,.30);font-size:15px;line-height:1.5}
+  #njokaIosHelp h2{margin:0 32px 8px 0;font-size:18px}
+  #njokaIosHelp ol{margin:8px 0 0;padding-left:22px}
+  #njokaIosHelp li{margin:6px 0}
+  #njokaIosClose{position:absolute;top:10px;right:10px;background:#efeafd;color:#14104a;border:0;
+    border-radius:999px;width:32px;height:32px;font:inherit;font-weight:800;cursor:pointer;line-height:1}
+  @media (prefers-color-scheme:dark){
+    #njokaIosHelp{background:#171238;color:#f6f4fb;border-color:#3a2f7a}
+    #njokaInstallClose{background:#171238;color:#f6f4fb;border-color:#3a2f7a}
+  }
+</style>
+<div id="njokaInstallWrap">
+  <button type="button" id="njokaInstallBtn">Installer l'application</button>
+  <button type="button" id="njokaInstallClose" aria-label="Masquer le bouton d'installation">×</button>
+</div>
+<div id="njokaIosHelp" role="dialog" aria-modal="false" aria-labelledby="njokaIosTitle" hidden>
+  <button type="button" id="njokaIosClose" aria-label="Fermer">×</button>
+  <h2 id="njokaIosTitle">Installer NjokaVibes sur iPhone</h2>
+  <ol id="njokaIosSteps"></ol>
+</div>
+<script>
+(function () {
+  "use strict";
+
+  /* --- Enregistrement du service worker (shell seulement, voir sw.js) --- */
+  if ("serviceWorker" in navigator &&
+      (location.protocol === "https:" || location.hostname === "localhost")) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("./sw.js", { scope: "./" })
+        .catch(function () { /* l'installation reste possible sans SW sur iOS */ });
+    });
+  }
+
+  var TEXT = {
+    fr: {
+      install: "Installer l'application",
+      hide: "Masquer le bouton d'installation",
+      close: "Fermer",
+      iosTitle: "Installer NjokaVibes sur iPhone",
+      iosSteps: [
+        "Ouvrez cette page dans Safari (pas dans une autre application).",
+        "Touchez le bouton Partager (le carré avec une flèche vers le haut), en bas de l'écran.",
+        "Faites défiler, puis touchez « Sur l'écran d'accueil ».",
+        "Touchez « Ajouter » : l'icône NjokaVibes apparaît sur votre écran d'accueil."
+      ]
+    },
+    en: {
+      install: "Install app",
+      hide: "Hide the install button",
+      close: "Close",
+      iosTitle: "Install NjokaVibes on iPhone",
+      iosSteps: [
+        "Open this page in Safari (not inside another app).",
+        "Tap the Share button (the square with an arrow pointing up), at the bottom of the screen.",
+        "Scroll down, then tap \u201CAdd to Home Screen\u201D.",
+        "Tap \u201CAdd\u201D: the NjokaVibes icon appears on your home screen."
+      ]
+    }
+  };
+
+  function lang() {
+    return (document.documentElement.lang || "fr").toLowerCase().indexOf("en") === 0 ? "en" : "fr";
+  }
+
+  var wrap = document.getElementById("njokaInstallWrap");
+  var btn = document.getElementById("njokaInstallBtn");
+  var closeBtn = document.getElementById("njokaInstallClose");
+  var help = document.getElementById("njokaIosHelp");
+  var helpTitle = document.getElementById("njokaIosTitle");
+  var helpSteps = document.getElementById("njokaIosSteps");
+  var helpClose = document.getElementById("njokaIosClose");
+  if (!wrap || !btn) return;
+
+  function applyText() {
+    var t = TEXT[lang()];
+    btn.textContent = t.install;
+    closeBtn.setAttribute("aria-label", t.hide);
+    helpClose.setAttribute("aria-label", t.close);
+    helpTitle.textContent = t.iosTitle;
+    helpSteps.innerHTML = "";
+    t.iosSteps.forEach(function (step) {
+      var li = document.createElement("li");
+      li.textContent = step;
+      helpSteps.appendChild(li);
+    });
+  }
+  applyText();
+  // Suit le bouton FR/EN du site (il change l'attribut lang de <html>).
+  new MutationObserver(applyText).observe(document.documentElement, {
+    attributes: true, attributeFilter: ["lang"]
+  });
+
+  var standalone = window.matchMedia("(display-mode: standalone)").matches ||
+                   window.navigator.standalone === true;
+  if (standalone) return; // déjà installée : aucun bouton
+
+  var dismissed = false;
+  try {
+    var until = parseInt(localStorage.getItem("njokavibes-install-dismissed") || "0", 10);
+    dismissed = until > Date.now();
+  } catch (e) { /* stockage indisponible : on affiche quand même */ }
+  if (dismissed) return;
+
+  function show() { wrap.style.display = "flex"; }
+  function hide() {
+    wrap.style.display = "none";
+    help.hidden = true;
+    help.style.display = "none";
+  }
+
+  closeBtn.addEventListener("click", function () {
+    hide();
+    try {
+      // Ne pas réafficher pendant 14 jours.
+      localStorage.setItem("njokavibes-install-dismissed",
+        String(Date.now() + 14 * 24 * 60 * 60 * 1000));
+    } catch (e) { /* sans gravité */ }
+  });
+  helpClose.addEventListener("click", function () {
+    help.hidden = true;
+    help.style.display = "none";
+  });
+
+  /* --- Android / Chrome / Edge : invite native --- */
+  var deferredPrompt = null;
+  window.addEventListener("beforeinstallprompt", function (event) {
+    event.preventDefault();
+    deferredPrompt = event;
+    show();
+  });
+  window.addEventListener("appinstalled", function () {
+    deferredPrompt = null;
+    hide();
+  });
+
+  /* --- iPhone / iPad Safari : pas d'invite native, on explique --- */
+  var ua = window.navigator.userAgent || "";
+  var isIos = /iPhone|iPad|iPod/.test(ua) ||
+              (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var iosFallback = isIos && isSafari;
+  if (iosFallback) show();
+
+  btn.addEventListener("click", function () {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function () { deferredPrompt = null; hide(); });
+    } else if (iosFallback) {
+      applyText();
+      help.hidden = false;
+      help.style.display = "block";
+      helpClose.focus();
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
