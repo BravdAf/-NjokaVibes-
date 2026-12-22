@@ -9,7 +9,7 @@
    Pour forcer une mise à jour du shell, incrémenter CACHE_VERSION. */
 "use strict";
 
-var CACHE_VERSION = "v1-19dec";
+var CACHE_VERSION = "v2-21dec-maj-auto";
 var CACHE_NAME = "njokavibes-shell-" + CACHE_VERSION;
 var SHELL = [
   "./",
