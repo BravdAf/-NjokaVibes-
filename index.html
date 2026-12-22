@@ -763,16 +763,16 @@
         <p class="hint" style="margin-top:14px">Paiement sécurisé par Stripe, dans un nouvel onglet. Aucun paiement pendant les 3 premiers mois.</p>
         <div id="njokaAccount" style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(0,0,0,.12)">
           <h3>Mon compte organisateur</h3>
-          <p class="hint">Connectez-vous avant de vous abonner pour lier l'abonnement à votre compte.</p>
+          <p class="hint" id="njokaAccountIntro">Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un lien de connexion.</p>
           <div id="njokaSignedOut">
             <label for="njokaEmail">Courriel</label>
             <input id="njokaEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" style="width:100%;margin:8px 0;padding:11px;border:1px solid #bbb;border-radius:8px">
-            <button type="button" class="btn btn-primary" id="njokaSignInBtn">Recevoir mon lien de connexion</button>
+            <button type="button" class="btn btn-primary" id="njokaSignInBtn">Créer mon compte / Se connecter</button>
           </div>
           <div id="njokaSignedIn" hidden>
             <p id="njokaAccountStatus" class="hint">Chargement du compte…</p>
             <button type="button" class="btn btn-primary" id="njokaManageBtn">Gérer mon abonnement</button>
-            <button type="button" class="btn" id="njokaSignOutBtn">Se déconnecter</button>
+            <button type="button" class="btn" id="njokaSignOutBtn" style="background:#ffffff;color:#171238;border:2px solid #171238">Se déconnecter</button>
           </div>
           <p id="njokaAccountMsg" class="hint" role="status" style="margin-top:10px"></p>
         </div>
@@ -1125,9 +1125,16 @@
 
   /* ---------- Rendu des événements ---------- */
   var grid=document.getElementById("eventGrid");
+  function njokaEventStillVisible(ev){
+    if(ev.recurring) return true;
+    var today=new Date(); today.setHours(0,0,0,0);
+    var eventDay=new Date(ev.date+"T00:00:00");
+    return !(eventDay<today);
+  }
   function visibleEvents(){
     var q=document.getElementById("searchInput").value.trim().toLowerCase();
     var list=events.filter(function(ev){
+      if(!njokaEventStillVisible(ev)) return false;
       if(activeCat!=="Tous" && ev.cat!==activeCat) return false;
       if(activeCity!=="Toutes les villes" && ev.city!==activeCity) return false;
       if(q){
@@ -1219,7 +1226,7 @@
   var MAX_PER_TYPE=10;
 
   function ticketEvents(){
-    return events.filter(function(ev){return ev.tickets && ev.tickets.length;});
+    return events.filter(function(ev){return njokaEventStillVisible(ev) && ev.tickets && ev.tickets.length;});
   }
   function currentTicketEvent(){
     var id=tEventSel.value;
@@ -2147,7 +2154,7 @@ function en(){return document.documentElement.lang==="en"||localStorage.getItem(
 function msg(fr,enText){$("njokaAccountMsg").textContent=en()?enText:fr}
 async function refresh(){
  var got=await sb.auth.getUser(); var user=got.data&&got.data.user;
- $("njokaSignedOut").hidden=!!user; $("njokaSignedIn").hidden=!user;
+ $("njokaSignedOut").hidden=!!user; $("njokaSignedIn").hidden=!user; $("njokaAccountIntro").textContent=user?(en()?"Your account is created and you are signed in.":"Votre compte est créé et vous êtes connecté."):(en()?"Create your account or sign in with your email. No password: we email you a sign-in link.":"Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un lien de connexion.");
  if(!user){$("njokaAccountStatus").textContent="";return null}
  var q=await sb.from("njoka_subscription_status").select("*").eq("user_id",user.id).order("current_period_end",{ascending:false}).limit(1);
  var sub=q.data&&q.data[0];
@@ -2160,7 +2167,7 @@ $("njokaSignInBtn").addEventListener("click",async function(){
  var email=$("njokaEmail").value.trim(); if(!email){msg("Entrez votre courriel.","Enter your email.");return}
  var r=await sb.auth.signInWithOtp({email:email,options:{emailRedirectTo:"https://njokavibes.bravdaf.com"}});
  if(r.error)msg("Envoi impossible : "+r.error.message,"Could not send: "+r.error.message);
- else msg("Lien envoyé. Ouvrez votre courriel pour vous connecter.","Link sent. Open your email to sign in.");
+ else msg("Lien envoyé. Ouvrez le nouveau courriel BravdAF et cliquez le lien une seule fois pour créer votre compte et vous connecter.","Link sent. Open the new BravdAF email and click the link once to create your account and sign in.");
 });
 $("njokaSubscribeBtn").addEventListener("click",async function(){
  var user=await refresh();
