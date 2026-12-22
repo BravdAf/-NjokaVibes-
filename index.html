@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#14104a" />
+<meta name="njoka-version" content="2026-12-21-1926" />
 <meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -2227,7 +2228,15 @@ refresh();
   if ("serviceWorker" in navigator &&
       (location.protocol === "https:" || location.hostname === "localhost")) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" })
+        .then(function (reg) {
+          function checkSW(){ if(reg) reg.update().catch(function(){}); }
+          checkSW();
+          setInterval(checkSW, 5*60*1000);
+          document.addEventListener("visibilitychange", function(){ if(!document.hidden) checkSW(); });
+          window.addEventListener("focus", checkSW);
+          window.addEventListener("online", checkSW);
+        })
         .catch(function () { /* l'installation reste possible sans SW sur iOS */ });
     });
   }
@@ -2356,5 +2365,47 @@ refresh();
 })();
 </script>
 
+
+<script>
+/* NjokaVibes — mises à jour constantes : vérifie la version en ligne
+   toutes les 5 minutes, au retour sur l'onglet et au retour du réseau.
+   Si une nouvelle version est publiée, bandeau « Mettre à jour ». */
+(function(){
+"use strict";
+var meta=document.querySelector('meta[name="njoka-version"]');
+var current=meta?meta.getAttribute("content"):"";
+var shown=false, checking=false;
+function en(){return (document.documentElement.lang||"fr").toLowerCase().indexOf("en")===0}
+function show(){
+ if(shown) return; shown=true;
+ var bar=document.createElement("div");
+ bar.setAttribute("role","status");
+ bar.style.cssText="position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:10000;max-width:520px;margin:0 auto;background:#14104a;color:#fff;border:2px solid #f96d00;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 14px 36px rgba(20,16,74,.35);font:inherit";
+ var txt=document.createElement("span");
+ txt.textContent=en()?"A new NjokaVibes version is available.":"Une nouvelle version de NjokaVibes est disponible.";
+ var btn=document.createElement("button");
+ btn.type="button"; btn.textContent=en()?"Update":"Mettre à jour";
+ btn.style.cssText="background:#f96d00;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap";
+ btn.addEventListener("click",function(){
+   var u=new URL(location.href); u.searchParams.set("maj",Date.now().toString()); location.replace(u.toString());
+ });
+ bar.appendChild(txt); bar.appendChild(btn); document.body.appendChild(bar);
+}
+function check(){
+ if(checking||shown||!navigator.onLine) return; checking=true;
+ fetch("./index.html?maj-check="+Date.now(),{cache:"no-store",headers:{"Cache-Control":"no-cache"}})
+  .then(function(r){return r.ok?r.text():""})
+  .then(function(html){
+    var m=html.match(/<meta name="njoka-version" content="([^"]+)"/);
+    if(m&&current&&m[1]!==current) show();
+  }).catch(function(){}).then(function(){checking=false});
+}
+setTimeout(check,15000);
+setInterval(check,5*60*1000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});
+window.addEventListener("focus",check);
+window.addEventListener("online",check);
+})();
+</script>
 </body>
 </html>
