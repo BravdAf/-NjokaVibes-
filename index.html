@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#14104a" />
-<meta name="njoka-version" content="2026-12-22-2106" />
+<meta name="njoka-version" content="2026-12-24-1430" />
 <meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -2351,16 +2351,34 @@ refresh();
 
 
 <script>
-/* NjokaVibes — mises à jour constantes : vérifie la version en ligne
-   toutes les 5 minutes, au retour sur l'onglet et au retour du réseau.
-   Si une nouvelle version est publiée, bandeau « Mettre à jour ». */
+/* NjokaVibes — mises à jour silencieuses (24 déc. 2026).
+   Vérifie la version en ligne au chargement, toutes les 5 minutes, au
+   retour sur l'onglet et au retour du réseau. Si une nouvelle version
+   est publiée : rechargement automatique silencieux, UNE seule fois par
+   version (garde anti-boucle sessionStorage). Le bandeau n'apparaît que
+   si ce rechargement n'a pas suffi — jamais en boucle. */
 (function(){
 "use strict";
 var meta=document.querySelector('meta[name="njoka-version"]');
 var current=meta?meta.getAttribute("content"):"";
 var shown=false, checking=false;
 function en(){return (document.documentElement.lang||"fr").toLowerCase().indexOf("en")===0}
-function show(){
+function tried(v){try{return sessionStorage.getItem("njoka-maj-tried")===v}catch(e){return false}}
+function markTried(v){try{sessionStorage.setItem("njoka-maj-tried",v)}catch(e){}}
+function reloadFresh(v){
+ markTried(v);
+ var go=function(){
+   var u=new URL(location.href);
+   u.searchParams.set("maj",v);
+   location.replace(u.toString());
+ };
+ if(window.caches&&caches.keys){
+   caches.keys().then(function(keys){
+     return Promise.all(keys.map(function(k){return caches.delete(k)}));
+   }).then(go,go);
+ }else go();
+}
+function show(v){
  if(shown) return; shown=true;
  var bar=document.createElement("div");
  bar.setAttribute("role","status");
@@ -2370,9 +2388,7 @@ function show(){
  var btn=document.createElement("button");
  btn.type="button"; btn.textContent=en()?"Update":"Mettre à jour";
  btn.style.cssText="background:#f96d00;color:#fff;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer;white-space:nowrap";
- btn.addEventListener("click",function(){
-   var u=new URL(location.href); u.searchParams.set("maj",Date.now().toString()); location.replace(u.toString());
- });
+ btn.addEventListener("click",function(){ reloadFresh(v||Date.now().toString()); });
  bar.appendChild(txt); bar.appendChild(btn); document.body.appendChild(bar);
 }
 function check(){
@@ -2381,10 +2397,13 @@ function check(){
   .then(function(r){return r.ok?r.text():""})
   .then(function(html){
     var m=html.match(/<meta name="njoka-version" content="([^"]+)"/);
-    if(m&&current&&m[1]!==current) show();
+    if(m&&current&&m[1]!==current){
+      if(!tried(m[1])) reloadFresh(m[1]); /* silencieux, une fois */
+      else show(m[1]); /* rechargement insuffisant : bandeau, sans boucle */
+    }
   }).catch(function(){}).then(function(){checking=false});
 }
-setTimeout(check,15000);
+setTimeout(check,1500);
 setInterval(check,5*60*1000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden)check()});
 window.addEventListener("focus",check);
