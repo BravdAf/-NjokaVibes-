@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#14104a" />
-<meta name="njoka-version" content="2026-12-29-2017" />
+<meta name="njoka-version" content="2026-12-30-2215" />
 <meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -741,7 +741,7 @@
         </div>
         <div id="njokaAccount" style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(0,0,0,.12)">
           <h3>Mon compte NjokaVibes</h3>
-          <p class="hint" id="njokaAccountIntro">Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un lien de connexion.</p>
+          <p class="hint" id="njokaAccountIntro">Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un code à 6 chiffres par courriel.</p>
           <div id="njokaSignedOut">
             <label for="njokaEmail">Courriel</label>
             <input id="njokaEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" style="width:100%;margin:8px 0;padding:11px;border:1px solid #bbb;border-radius:8px">
@@ -760,7 +760,15 @@
             </select>
             <p class="hint" id="njokaRefNotice" hidden style="margin:6px 0">Vous arrivez avec un lien de parrainage : il sera lié à votre nouveau compte.</p>
             <label class="legal-check" for="legalAccount"><input type="checkbox" id="legalAccount"><span><span class="legal-fr">J'accepte les <a href="#" data-legal-open="terms">conditions et modalités</a> et la <a href="#" data-legal-open="privacy">politique de confidentialité</a> de NjokaVibes.</span><span class="legal-en">I accept NjokaVibes' <a href="#" data-legal-open="terms">terms and conditions</a> and <a href="#" data-legal-open="privacy">privacy policy</a>.</span></span></label><p class="legal-error" id="legalAccountError" hidden role="alert"></p>
-            <button type="button" class="btn btn-primary" id="njokaSignInBtn">Créer mon compte / Se connecter</button>
+            <button type="button" class="btn btn-primary" id="njokaSignInBtn">Recevoir mon code par courriel</button>
+            <div id="njokaOtpBox" hidden style="margin-top:16px;padding:14px;border:1px solid rgba(0,0,0,.12);border-radius:12px">
+              <label for="njokaOtpCode">Code reçu par courriel (6 chiffres)</label>
+              <input id="njokaOtpCode" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="width:100%;margin:8px 0;padding:13px;border:1px solid #bbb;border-radius:8px;font-size:1.25rem;letter-spacing:.35em;text-align:center">
+              <p class="hint" id="njokaOtpHint" style="margin:0 0 10px">Entrez le code reçu pour finaliser la création de votre compte ou vous connecter. Vérifiez aussi vos courriels indésirables.</p>
+              <button type="button" class="btn btn-primary" id="njokaOtpVerifyBtn">Valider le code</button>
+              <button type="button" class="btn" id="njokaOtpResendBtn" disabled style="background:#ffffff;color:#171238;border:2px solid #171238;margin-top:8px">Renvoyer le code</button>
+            </div>
+            <button type="button" class="btn" id="njokaMagicBtn" style="background:transparent;color:inherit;border:0;text-decoration:underline;margin-top:10px;padding:6px">Recevoir plutôt un lien de connexion</button>
           </div>
           <div id="njokaSignedIn" hidden>
             <p id="njokaAccountStatus" class="hint">Chargement du compte…</p>
@@ -789,6 +797,39 @@
               <ul id="njokaCoinHistory" class="hint" style="margin:0 0 10px;padding-left:18px"></ul>
               <button type="button" class="btn btn-primary" id="njokaRedeemBtn" disabled>Échanger 500 pièces contre 1 mois gratuit</button>
               <p class="hint" id="njokaRedeemStatus" style="margin:8px 0 0"></p>
+            </div>
+            <div id="njokaDashboard" hidden style="margin:14px 0;padding:14px;border:1px solid rgba(0,0,0,.12);border-radius:12px">
+              <h4 style="margin:0 0 6px">Mon tableau de bord organisateur</h4>
+              <p class="hint" style="margin:0 0 12px">Vos événements publiés avec le courriel de votre compte, leurs réservations, les places restantes et le montant à percevoir à la porte.</p>
+              <div class="orga-stats">
+                <div class="orga-stat"><div class="v" id="njokaDashEvents">0</div><div class="k">Mes événements</div></div>
+                <div class="orga-stat"><div class="v" id="njokaDashReserved">0</div><div class="k">Places réservées</div></div>
+                <div class="orga-stat"><div class="v" id="njokaDashRemaining">0</div><div class="k">Places restantes</div></div>
+              </div>
+              <p class="hint" id="njokaDashDue" style="margin:0 0 12px;font-weight:700"></p>
+              <p class="hint" id="njokaDashMsg" role="status" style="margin:0 0 12px"></p>
+              <div id="njokaDashList"></div>
+              <form id="njokaDashEdit" hidden style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,0,0,.12)">
+                <h5 style="margin:0 0 10px;font-size:1rem">Modifier mon événement</h5>
+                <label for="njokaEditTitle">Nom de l'événement *</label>
+                <input id="njokaEditTitle" type="text" maxlength="160" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditDate">Date * (jj/mm/aaaa)</label>
+                <input id="njokaEditDate" type="text" inputmode="numeric" placeholder="jj/mm/aaaa" maxlength="16" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditTime">Heure de début * (24 h)</label>
+                <input id="njokaEditTime" type="text" inputmode="numeric" placeholder="22:00" maxlength="5" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditVenue">Lieu</label>
+                <input id="njokaEditVenue" type="text" maxlength="200" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditCity">Ville / zone *</label>
+                <input id="njokaEditCity" type="text" maxlength="100" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditPrice">Prix d'entrée ($) — vide = à confirmer sur place</label>
+                <input id="njokaEditPrice" type="text" inputmode="decimal" placeholder="Ex. : 20" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditCapacity">Places disponibles — vide = sans limite affichée</label>
+                <input id="njokaEditCapacity" type="text" inputmode="numeric" placeholder="Ex. : 100" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px">
+                <label for="njokaEditDesc">Description</label>
+                <textarea id="njokaEditDesc" rows="4" maxlength="2500" style="width:100%;margin:6px 0 10px;padding:11px;border:1px solid #bbb;border-radius:8px"></textarea>
+                <button type="submit" class="btn btn-primary" id="njokaEditSave">Enregistrer les modifications</button>
+                <button type="button" class="btn" id="njokaEditCancel" style="background:#ffffff;color:#171238;border:2px solid #171238">Annuler</button>
+              </form>
             </div>
             <button type="button" class="btn btn-primary" id="njokaManageBtn">Gérer mon abonnement</button>
             <button type="button" class="btn" id="njokaSignOutBtn" style="background:#ffffff;color:#171238;border:2px solid #171238">Se déconnecter</button>
@@ -1171,7 +1212,7 @@ if(ticket)ticket.addEventListener("submit",function(e){if(!guard("legalReserve")
 var add=document.getElementById("addForm");
 if(add)add.addEventListener("submit",function(e){if(!guard("legalPublish")){e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener("click",function(e){
-  if(e.target.closest("#njokaSignInBtn")){if(!guard("legalAccount")){e.preventDefault();e.stopImmediatePropagation()}return}
+  if(e.target.closest("#njokaSignInBtn,#njokaMagicBtn,#njokaOtpResendBtn")){if(!guard("legalAccount")){e.preventDefault();e.stopImmediatePropagation()}return}
   var sub=e.target.closest(".njokaSubscribeBtn");
   if(sub){var id=sub.dataset.role==="participant"?"legalSubParticipant":"legalSubOrganizer";
     if(!guard(id)){e.preventDefault();e.stopImmediatePropagation()}}
@@ -2394,7 +2435,7 @@ document.addEventListener("click",function(e){
 
 (function(){
 "use strict";
-var D={"Les groupes annoncent.":"Groups announce.","NjokaVibes organise.":"NjokaVibes organizes.","Filtrez par ville ou par type de sortie, ou localisez-vous.":"Filter by city or type of outing, or locate yourself.","Réservez ici, recevez un code, payez à la porte.":"Book here, get a code, pay at the door.","Annoncez ce qui se prépare dans votre localité.":"Announce what is coming up in your area.","Choisissez votre côté. Le prix s'affichera ensuite.":"Choose your side. The price will be shown next.","Participant":"Participant","Trouver un événement et réserver.":"Find an event and book.","Organisateur":"Organizer","Publier et gérer un événement.":"Publish and manage an event.","Administrateur":"Administrator","Modérer, contrôler et gérer les litiges.":"Moderate, oversee and handle disputes.","Se connecter / Créer un compte":"Sign in / Create an account","Nouveau compte : complétez aussi ces informations. Compte existant : courriel seulement.":"New account: also complete this information. Existing account: email only.","Nom complet":"Full name","Ville":"City","Téléphone":"Phone","Participant ou organisateur":"Participant or organizer","Choisissez votre côté":"Choose your side","Participant":"Participant","Organisateur":"Organizer","Vous arrivez avec un lien de parrainage : il sera lié à votre nouveau compte.":"You arrived with a referral link: it will be linked to your new account.","Complétez votre profil pour activer votre lien de parrainage et vos pièces.":"Complete your profile to activate your referral link and your coins.","Enregistrer mon profil":"Save my profile","Mon lien de parrainage":"My referral link","Partagez votre lien : 100 pièces par compte créé avec votre lien, +50 pièces si ce compte prend un abonnement (150 pièces au total). 500 pièces = 1 mois d'abonnement gratuit.":"Share your link: 100 coins for each account created with your link, +50 coins if that account takes a subscription (150 coins in total). 500 coins = 1 free month of subscription.","Copier mon lien":"Copy my link","Échanger 500 pièces contre 1 mois gratuit":"Exchange 500 coins for 1 free month","3 mois gratuits pour commencer":"Start with 3 months free","Choisissez votre côté : le prix de votre abonnement s'affichera ensuite. Dans tous les cas, les 3 premiers mois sont gratuits, sans carte et sans engagement.":"Choose your side: your subscription price will be shown next. Either way, the first 3 months are free, with no card and no commitment.","Choisissez votre côté":"Choose your side","Je suis organisateur":"I'm an organizer","Je publie des événements":"I publish events","Je suis participant":"I'm a participant","Je cherche des sorties":"I'm looking for events to attend","Abonnement organisateur":"Organizer subscription","3 premiers mois gratuits, puis 3,50 $/mois":"First 3 months free, then $3.50/month","Publication illimitée d'événements, réservations de vos participants avec code, paiement à la porte, aperçu des places réservées.":"Unlimited event publishing, participant reservations with codes, payment at the door, overview of booked seats.","Abonnement participant":"Participant subscription","3 premiers mois gratuits, puis 1,50 $/mois":"First 3 months free, then $1.50/month","Tous les événements de la diaspora par zone et géolocalisés, réservation de billets avec code, ajout à l'agenda en un clic.":"All diaspora events by zone and geolocated, ticket booking with a code, add to calendar in one click.","Commencer mes 3 mois gratuits":"Start my 3 free months","Changer de côté":"Switch side","Paiement sécurisé par Stripe, dans un nouvel onglet. Aucun paiement et aucune carte pendant les 3 premiers mois. Vous pouvez annuler en tout temps depuis votre compte.":"Secure payment by Stripe, in a new tab. No payment and no card during the first 3 months. You can cancel anytime from your account.","Mon compte NjokaVibes":"My NjokaVibes account","Les abonnements ouvrent bientôt.":"Subscriptions open soon.","Séparateurs acceptés : / . - ou espace. Vous pouvez aussi écrire 26122026.":"Accepted separators: / . - or space. You can also type 26122026.","Vérifiez la date (ex. : 26/12/2026, 26.12.2026 ou 26122026) et les heures au format 24 h (ex. : 22:00).":"Check the date (e.g. 26/12/2026, 26.12.2026 or 26122026) and times in 24-hour format (e.g. 22:00).","Affiche de l'événement (optionnel)":"Event poster (optional)","JPG, PNG ou WebP, 5 Mo maximum. L'affiche sera visible publiquement sur la carte de l'événement.":"JPG, PNG or WebP, 5 MB maximum. The poster will be publicly visible on the event card.","Aperçu de l'affiche choisie":"Preview of the chosen poster","Voir l'affiche":"View poster","Cérémonie":"Ceremony","Connectez-vous avant de vous abonner pour lier l'abonnement à votre compte.":"Sign in before subscribing to link the subscription to your account.","Courriel":"Email","Recevoir mon lien de connexion":"Email me my sign-in link","Gérer mon abonnement":"Manage my subscription","Se déconnecter":"Sign out","Chargement du compte…":"Loading account…","Abonnement": "Subscription", "Ce qui viendra ensuite, selon vos retours :": "What will come next, based on your feedback:", "NjokaVibes — Les événements de la diaspora, près de chez vous": "NjokaVibes — Diaspora events, near you", "Les événements de la diaspora": "Diaspora events", "Événements": "Events", "Billets": "Tickets", "Carte": "Map", "Ajouter": "Add", "Nos artistes arrivent en Occident, les afterworks battent leur plein, les communautés se rassemblent — et trop souvent, on l'apprend trop tard. NjokaVibes rassemble concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, pour que chacun sache où ça bouge près de chez lui.": "Our artists come to the West, afterwork parties are in full swing, communities gather — and too often, we hear about it too late. NjokaVibes brings together African diaspora concerts, parties, festivals and evenings, city by city, so everyone knows what's happening near them.", "Réserver des billets": "Book tickets", "Événements à venir": "Upcoming events", "Les dernières annonces et tout ce qui s'en vient, au même endroit. Filtrez par ville ou par type de sortie, ou localisez-vous pour voir ce qui se passe le plus près de vous.": "The latest listings and everything coming up, all in one place. Filter by city or type of outing, or use your location to see what's closest to you.", "Me localiser en temps réel": "Locate me in real time", "Votre position reste sur votre appareil : elle sert uniquement à trier les événements sur cette page, elle n'est ni envoyée ni conservée. Sans localisation, choisissez simplement votre ville ci-dessus.": "Your location stays on your device: it is only used to sort events on this page; it is neither sent nor stored. Without location, simply choose your city above.", "Billetterie — réservez vos places": "Ticketing — book your seats", "Version simple pour commencer : vous réservez vos billets ici, vous recevez un code de réservation, et vous payez à la porte le soir de l'événement. Le paiement en ligne par carte s'ajoutera au fil du temps.": "A simple version to start: book your tickets here, get a reservation code, and pay at the door on the evening of the event. Online card payment will be added over time.", "Choisissez l'événement et vos billets": "Choose the event and your tickets", "Recevez votre code de réservation": "Get your reservation code", "Présentez le code et payez à la porte": "Show the code and pay at the door", "Événement": "Event", "Votre nom *": "Your name *", "Téléphone ou courriel *": "Phone or email *", "Total à payer à la porte": "Total to pay at the door", "Confirmer la réservation": "Confirm reservation", "Aucun paiement demandé maintenant. Annulation possible ci-dessous, dans « Mes billets ».": "No payment requested now. Cancellation is available below, in “My tickets.”", "Espace organisateur — aperçu": "Organizer space — overview", "Aperçu des places sur cette page. Les événements sont publiés immédiatement, sans approbation préalable; leurs réservations sont enregistrées dans la base NjokaVibes, paiement à la porte.": "Overview of seats on this page. Events are published immediately, with no prior approval; their reservations are saved in the NjokaVibes database, payment at the door.", "Billets réservés": "Tickets booked", "Places restantes": "Seats left", "À percevoir à la porte": "To collect at the door", "Mes billets": "My tickets", "Vos réservations faites sur cette page, avec leur code à présenter à l'entrée.": "Your reservations made on this page, with their code to show at the entrance.", "Les zones où ça bouge": "Where it's happening", "Chaque zone regroupe les événements de sa localité. Touchez une zone pour voir ses événements.": "Each zone groups the events in its area. Tap a zone to see its events.", "Votre ville n'y est pas encore ?": "Is your city not there yet?", "Ajoutez votre événement quand même, en indiquant votre ville dans le formulaire : la communauté grandit, zone par zone.": "Add your event anyway, indicating your city in the form: the community grows, zone by zone.", "Publier dans ma ville": "Publish in my city", "Ajouter un événement": "Add an event", "Un concert, un afterwork, une fête de quartier, une manifestation culturelle ? Tout le monde peut annoncer ce qui se prépare dans sa localité.": "A concert, an afterwork party, a neighbourhood party, a cultural event? Anyone can announce what's coming up in their area.", "Nom de l'événement *": "Event name *", "Catégorie *": "Category *", "Ville / zone *": "City / zone *", "Nom de votre ville *": "Your city name *", "Votre ville n'est pas encore une zone NjokaVibes ? Indiquez-la : votre annonce paraîtra quand même, et la communauté grandit.": "Is your city not a NjokaVibes zone yet? Enter it: your listing will still appear, and the community grows.", "Lieu": "Venue", "Prix d'entrée": "Admission price", "Date *": "Date *", "(jj/mm/aaaa)": "(dd/mm/yyyy)", "Heure de début *": "Start time *", "(24 h)": "(24-hour)", "Heure de fin": "End time", "Nom de l'organisateur *": "Organizer name *", "Courriel de l'organisateur": "Organizer email", "Téléphone de l'organisateur": "Organizer phone", "Indiquez au moins un courriel ou un téléphone. Ces coordonnées sont visibles seulement dans le tableau de bord administrateur, jamais publiquement.": "Enter at least an email or a phone number. These details are visible only in the admin dashboard, never publicly.", "Billetterie de l'événement": "Event ticketing", "Les visiteurs réserveront ici et paieront à la porte. Laissez le prix à 0 pour une entrée gratuite.": "Visitors will book here and pay at the door. Leave the price at 0 for free admission.", "Réservation de billets": "Ticket booking", "Activée — réservation + paiement à la porte": "Enabled — booking + payment at the door", "Désactivée — entrée sans réservation": "Disabled — entry without booking", "Billet 1 — nom": "Ticket 1 — name", "Billet 1 — prix ($)": "Ticket 1 — price ($)", "Billet 1 — places disponibles": "Ticket 1 — seats available", "Billet 2 — nom": "Ticket 2 — name", "(optionnel, ex. : VIP)": "(optional, e.g. VIP)", "Billet 2 — prix ($)": "Ticket 2 — price ($)", "Billet 2 — places disponibles": "Ticket 2 — seats available", "Description": "Description", "Publier l'événement": "Publish event", "Votre événement est publié immédiatement. L'administration peut le retirer s'il ne respecte pas les modalités de NjokaVibes.": "Your event is published immediately. The administration may remove it if it does not respect NjokaVibes' terms.", "3 premiers mois gratuits": "First 3 months free", "sans engagement": "no commitment", "Tous les événements de la diaspora, par zone et géolocalisés": "All diaspora events, by zone and geolocated", "Alertes dès qu'une nouvelle annonce paraît près de chez vous": "Alerts as soon as a new listing appears near you", "Publication illimitée pour les organisateurs": "Unlimited publishing for organizers", "Réservation de billets avec code, paiement à la porte": "Ticket booking with a code, payment at the door", "Ajout à l'agenda en un clic": "Add to calendar in one click", "Dans le backlog": "In the backlog", "Ce qui viendra après le test, selon vos retours :": "What will come next, based on your feedback:", "Comptes organisateurs": "Organizer accounts", "Un espace personnel pour publier et gérer vos annonces.": "A personal space to publish and manage your listings.", "Notifications push": "Push notifications", "Être alerté dès qu'une annonce paraît près de chez vous.": "Get alerted as soon as a listing appears near you.", "Publication visible par tous": "Publishing visible to everyone", "Les annonces ajoutées seront visibles par tous les visiteurs.": "Added listings will be visible to all visitors.", "Paiement en ligne des billets": "Online ticket payment", "Après la réservation et le paiement à la porte : payer ses places par carte, billet QR par courriel et scan à l'entrée.": "After booking and paying at the door: pay for seats by card, QR ticket by email and scan at the entrance.", "Nouvelles villes": "New cities", "Étendre les zones au fil des demandes de la diaspora.": "Expand zones as the diaspora requests them.", "Application mobile": "Mobile app", "NjokaVibes dans la poche, sur iOS et Android.": "NjokaVibes in your pocket, on iOS and Android.", "Le repère des événements de la diaspora.": "The home of diaspora events.", "Un produit BravdAF Inc.": "A BravdAF Inc. product.", "NjokaVibes — retour en haut": "NjokaVibes — back to top", "Logo NjokaVibes : un djembé souriant entouré de notes de musique et de motifs festifs": "NjokaVibes logo: a smiling djembe surrounded by music notes and festive patterns", "Navigation principale": "Main navigation", "Voir les nouveautés": "See what's new", "Rechercher un événement, un artiste, un lieu…": "Search for an event, an artist, a venue…", "Rechercher un événement": "Search for an event", "Filtrer par ville": "Filter by city", "Filtrer par catégorie": "Filter by category", "Ex. : Marie N.": "E.g. Marie N.", "Pour vous joindre si l'événement change": "So we can reach you if the event changes", "Carte montrant les zones d'événements : Gatineau, Ottawa, Montréal, Toronto et Québec": "Map showing event zones: Gatineau, Ottawa, Montreal, Toronto and Quebec City", "Carte des zones d'événements": "Event zone map", "Ex. : Afterwork Party du vendredi": "E.g. Friday Afterwork Party", "Ex. : Baltimore": "E.g. Baltimore", "Ex. : Salle communautaire, bar, parc…": "E.g. Community hall, bar, park…", "Ex. : Gratuit, 20 $, 15 $ en prévente": "E.g. Free, $20, $15 presale", "jj/mm/aaaa": "dd/mm/yyyy", "Nom de la personne ou de l'organisation": "Name of the person or organization", "Coordonnée privée, non publique": "Private contact detail, not public", "Ex. : 20": "E.g. 20", "Ex. : 100": "E.g. 100", "Ex. : VIP": "E.g. VIP", "Ex. : 50": "E.g. 50", "Ex. : 30": "E.g. 30", "Artistes invités, ambiance, ce qu'il faut savoir avant de venir…": "Guest artists, atmosphere, what to know before coming…", "Tous": "All", "Toutes les villes": "All cities", "Autre ville…": "Other city…", "Concert": "Concert", "Afterwork": "Afterwork", "Fête": "Party", "Festival": "Festival", "Culture": "Culture", "Manifestation": "Cultural gathering", "Sport": "Sport", "Autre": "Other", "Nouveau": "New", "Quand": "When", "Heure": "Time", "Où": "Where", "Prix": "Price", "Par": "By", "Complet": "Sold out", "Ajouter à l'agenda": "Add to calendar", "Itinéraire": "Directions", "Aucun événement dans cette sélection": "No events in this selection", "Essayez une autre ville ou une autre catégorie — ou soyez la première personne à annoncer quelque chose ici.": "Try another city or category — or be the first person to announce something here.", "Aucun événement avec billetterie pour le moment.": "No ticketed events at the moment.", "Prix à confirmer sur place": "Price to confirm at the venue", "Gratuit": "Free", "Entrée gratuite — rien à payer": "Free admission — nothing to pay", "À payer à la porte": "To pay at the door", "À confirmer sur place": "To confirm at the venue", "Total à payer à la porte (+ prix à confirmer sur place)": "Total to pay at the door (+ price to confirm at the venue)", "Choisissez au moins un billet avec le bouton + ci-dessus, puis confirmez.": "Choose at least one ticket with the + button above, then confirm.", "Choisissez un événement.": "Choose an event.", "Choisissez au moins un billet avec le bouton + ci-dessus, puis confirmez à nouveau.": "Choose at least one ticket with the + button above, then confirm again.", "Indiquez votre nom : c'est celui qu'on demandera à l'entrée.": "Enter your name: it's the name that will be asked for at the entrance.", "Indiquez un téléphone ou un courriel valide, pour vous joindre si l'événement change.": "Enter a valid phone number or email, so we can reach you if the event changes.", "Enregistrement…": "Saving…", "Réservation confirmée": "Reservation confirmed", "Présentez ce code à l'entrée. Aucun paiement n'a été demandé en ligne : vous payez à la porte.": "Show this code at the entrance. No online payment was requested: you pay at the door.", "Télécharger le billet": "Download ticket", "Copier le code": "Copy code", "Code copié ✓": "Code copied ✓", "Aucune réservation pour le moment": "No reservations yet", "Choisissez un événement ci-dessus et réservez vos places : votre code apparaîtra ici.": "Choose an event above and book your seats: your code will appear here.", "Annuler": "Cancel", "Suivi en direct — arrêter": "Live tracking — stop", "Localisation en cours… (touchez pour annuler)": "Locating… (tap to cancel)", "Près de vous, bientôt": "Near you, soon", "Sélection automatique selon votre position en temps réel et les dates à venir. Touchez un événement pour le voir dans la liste.": "Automatic selection based on your real-time location and upcoming dates. Tap an event to see it in the list.", "Position momentanément indisponible — le dernier tri par distance est conservé, le suivi continue.": "Location temporarily unavailable — the last distance sorting is kept, tracking continues.", "La géolocalisation n'est pas disponible sur cet appareil. Choisissez votre ville dans le filtre ci-dessus.": "Geolocation is not available on this device. Choose your city in the filter above.", "Localisation en cours…": "Locating…", "Position non partagée. Aucun souci : choisissez votre ville dans le filtre ci-dessus pour voir ses événements.": "Location not shared. No problem: choose your city in the filter above to see its events.", "Votre position est introuvable pour le moment (signal faible ou délai dépassé). Réessayez, ou choisissez votre ville ci-dessus.": "Your location can't be found right now (weak signal or timeout). Try again, or choose your city above.", "Suivi de position arrêté. Choisissez votre ville ci-dessus, ou relancez la localisation quand vous voulez.": "Location tracking stopped. Choose your city above, or restart location whenever you like.", "Zone la plus proche": "Nearest zone", "Indiquez le nom de votre ville pour publier l'annonce.": "Enter your city name to publish the listing.", "Vérifiez la date au format jj/mm/aaaa et les heures au format 24 h (ex. : 22:00).": "Check the date in dd/mm/yyyy format and times in 24-hour format (e.g. 22:00).", "Billetterie : indiquez le nombre de places (au moins 1) pour chaque billet, et un prix valide (0 = gratuit, vide = à confirmer sur place).": "Ticketing: enter the number of seats (at least 1) for each ticket, and a valid price (0 = free, empty = to confirm at the venue).", "Indiquez le nom de l'organisateur.": "Enter the organizer's name.", "Indiquez au moins un courriel ou un téléphone d'organisateur, pour l'administration. Ces coordonnées ne seront pas publiques.": "Enter at least an organizer email or phone number, for administration. These details will not be public.", "Vérifiez le courriel de l'organisateur.": "Check the organizer's email.", "Envoi en cours…": "Sending…", "Entrée sans réservation": "Entry without booking", "Complet — plus de places": "Sold out — no seats left", "Entrée libre": "Free admission", "Illustration d'une chanteuse sur scène devant une foule en fête, djembés et confettis": "Illustration of a singer on stage before a celebrating crowd, djembes and confetti", "Illustration d'un afterwork festif : un DJ aux platines entouré d'amis qui dansent": "Illustration of a festive afterwork party: a DJ at the turntables surrounded by dancing friends", "Illustration d'une soirée dansante afrobeat sous une boule à facettes": "Illustration of an Afrobeat dance night under a disco ball", "Illustration d'un festival des cultures africaines en plein air, étals, danseurs et djembés": "Illustration of an outdoor African cultures festival, stalls, dancers and djembes", "Illustration d'un repas communautaire partagé autour d'une grande table": "Illustration of a community meal shared around a large table", "Illustration d'un rassemblement culturel festif dans la rue, drapeaux colorés et djembé": "Illustration of a festive cultural gathering in the street, colourful flags and a djembe", "Position en temps réel : zone la plus proche,":"Real-time location: nearest zone,",
+var D={"Les groupes annoncent.":"Groups announce.","NjokaVibes organise.":"NjokaVibes organizes.","Filtrez par ville ou par type de sortie, ou localisez-vous.":"Filter by city or type of outing, or locate yourself.","Réservez ici, recevez un code, payez à la porte.":"Book here, get a code, pay at the door.","Annoncez ce qui se prépare dans votre localité.":"Announce what is coming up in your area.","Choisissez votre côté. Le prix s'affichera ensuite.":"Choose your side. The price will be shown next.","Participant":"Participant","Trouver un événement et réserver.":"Find an event and book.","Organisateur":"Organizer","Publier et gérer un événement.":"Publish and manage an event.","Administrateur":"Administrator","Modérer, contrôler et gérer les litiges.":"Moderate, oversee and handle disputes.","Se connecter / Créer un compte":"Sign in / Create an account","Mon tableau de bord organisateur":"My organizer dashboard","Vos événements publiés avec le courriel de votre compte, leurs réservations, les places restantes et le montant à percevoir à la porte.":"Your events published with your account email, their reservations, seats left and the amount to collect at the door.","Mes événements":"My events","Places réservées":"Seats booked","Modifier mon événement":"Edit my event","Nom de l'événement *":"Event name *","Date * (jj/mm/aaaa)":"Date * (dd/mm/yyyy)","Heure de début * (24 h)":"Start time * (24-hour)","Ville / zone *":"City / zone *","Prix d'entrée ($) — vide = à confirmer sur place":"Admission price ($) — empty = to confirm at the venue","Places disponibles — vide = sans limite affichée":"Seats available — empty = no limit shown","Enregistrer les modifications":"Save changes","Nouveau compte : complétez aussi ces informations. Compte existant : courriel seulement.":"New account: also complete this information. Existing account: email only.","Nom complet":"Full name","Ville":"City","Téléphone":"Phone","Participant ou organisateur":"Participant or organizer","Choisissez votre côté":"Choose your side","Participant":"Participant","Organisateur":"Organizer","Vous arrivez avec un lien de parrainage : il sera lié à votre nouveau compte.":"You arrived with a referral link: it will be linked to your new account.","Complétez votre profil pour activer votre lien de parrainage et vos pièces.":"Complete your profile to activate your referral link and your coins.","Enregistrer mon profil":"Save my profile","Mon lien de parrainage":"My referral link","Partagez votre lien : 100 pièces par compte créé avec votre lien, +50 pièces si ce compte prend un abonnement (150 pièces au total). 500 pièces = 1 mois d'abonnement gratuit.":"Share your link: 100 coins for each account created with your link, +50 coins if that account takes a subscription (150 coins in total). 500 coins = 1 free month of subscription.","Copier mon lien":"Copy my link","Échanger 500 pièces contre 1 mois gratuit":"Exchange 500 coins for 1 free month","3 mois gratuits pour commencer":"Start with 3 months free","Choisissez votre côté : le prix de votre abonnement s'affichera ensuite. Dans tous les cas, les 3 premiers mois sont gratuits, sans carte et sans engagement.":"Choose your side: your subscription price will be shown next. Either way, the first 3 months are free, with no card and no commitment.","Choisissez votre côté":"Choose your side","Je suis organisateur":"I'm an organizer","Je publie des événements":"I publish events","Je suis participant":"I'm a participant","Je cherche des sorties":"I'm looking for events to attend","Abonnement organisateur":"Organizer subscription","3 premiers mois gratuits, puis 3,50 $/mois":"First 3 months free, then $3.50/month","Publication illimitée d'événements, réservations de vos participants avec code, paiement à la porte, aperçu des places réservées.":"Unlimited event publishing, participant reservations with codes, payment at the door, overview of booked seats.","Abonnement participant":"Participant subscription","3 premiers mois gratuits, puis 1,50 $/mois":"First 3 months free, then $1.50/month","Tous les événements de la diaspora par zone et géolocalisés, réservation de billets avec code, ajout à l'agenda en un clic.":"All diaspora events by zone and geolocated, ticket booking with a code, add to calendar in one click.","Commencer mes 3 mois gratuits":"Start my 3 free months","Changer de côté":"Switch side","Paiement sécurisé par Stripe, dans un nouvel onglet. Aucun paiement et aucune carte pendant les 3 premiers mois. Vous pouvez annuler en tout temps depuis votre compte.":"Secure payment by Stripe, in a new tab. No payment and no card during the first 3 months. You can cancel anytime from your account.","Mon compte NjokaVibes":"My NjokaVibes account","Recevoir mon code par courriel":"Email me my code","Code reçu par courriel (6 chiffres)":"Code received by email (6 digits)","Entrez le code reçu pour finaliser la création de votre compte ou vous connecter. Vérifiez aussi vos courriels indésirables.":"Enter the code you received to finish creating your account or sign in. Check your spam folder too.","Valider le code":"Verify the code","Renvoyer le code":"Resend the code","Recevoir plutôt un lien de connexion":"Email me a sign-in link instead","Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un code à 6 chiffres par courriel.":"Create your account or sign in with your email. No password: we email you a 6-digit code.","Les abonnements ouvrent bientôt.":"Subscriptions open soon.","Séparateurs acceptés : / . - ou espace. Vous pouvez aussi écrire 26122026.":"Accepted separators: / . - or space. You can also type 26122026.","Vérifiez la date (ex. : 26/12/2026, 26.12.2026 ou 26122026) et les heures au format 24 h (ex. : 22:00).":"Check the date (e.g. 26/12/2026, 26.12.2026 or 26122026) and times in 24-hour format (e.g. 22:00).","Affiche de l'événement (optionnel)":"Event poster (optional)","JPG, PNG ou WebP, 5 Mo maximum. L'affiche sera visible publiquement sur la carte de l'événement.":"JPG, PNG or WebP, 5 MB maximum. The poster will be publicly visible on the event card.","Aperçu de l'affiche choisie":"Preview of the chosen poster","Voir l'affiche":"View poster","Cérémonie":"Ceremony","Connectez-vous avant de vous abonner pour lier l'abonnement à votre compte.":"Sign in before subscribing to link the subscription to your account.","Courriel":"Email","Recevoir mon lien de connexion":"Email me my sign-in link","Gérer mon abonnement":"Manage my subscription","Se déconnecter":"Sign out","Chargement du compte…":"Loading account…","Abonnement": "Subscription", "Ce qui viendra ensuite, selon vos retours :": "What will come next, based on your feedback:", "NjokaVibes — Les événements de la diaspora, près de chez vous": "NjokaVibes — Diaspora events, near you", "Les événements de la diaspora": "Diaspora events", "Événements": "Events", "Billets": "Tickets", "Carte": "Map", "Ajouter": "Add", "Nos artistes arrivent en Occident, les afterworks battent leur plein, les communautés se rassemblent — et trop souvent, on l'apprend trop tard. NjokaVibes rassemble concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, pour que chacun sache où ça bouge près de chez lui.": "Our artists come to the West, afterwork parties are in full swing, communities gather — and too often, we hear about it too late. NjokaVibes brings together African diaspora concerts, parties, festivals and evenings, city by city, so everyone knows what's happening near them.", "Réserver des billets": "Book tickets", "Événements à venir": "Upcoming events", "Les dernières annonces et tout ce qui s'en vient, au même endroit. Filtrez par ville ou par type de sortie, ou localisez-vous pour voir ce qui se passe le plus près de vous.": "The latest listings and everything coming up, all in one place. Filter by city or type of outing, or use your location to see what's closest to you.", "Me localiser en temps réel": "Locate me in real time", "Votre position reste sur votre appareil : elle sert uniquement à trier les événements sur cette page, elle n'est ni envoyée ni conservée. Sans localisation, choisissez simplement votre ville ci-dessus.": "Your location stays on your device: it is only used to sort events on this page; it is neither sent nor stored. Without location, simply choose your city above.", "Billetterie — réservez vos places": "Ticketing — book your seats", "Version simple pour commencer : vous réservez vos billets ici, vous recevez un code de réservation, et vous payez à la porte le soir de l'événement. Le paiement en ligne par carte s'ajoutera au fil du temps.": "A simple version to start: book your tickets here, get a reservation code, and pay at the door on the evening of the event. Online card payment will be added over time.", "Choisissez l'événement et vos billets": "Choose the event and your tickets", "Recevez votre code de réservation": "Get your reservation code", "Présentez le code et payez à la porte": "Show the code and pay at the door", "Événement": "Event", "Votre nom *": "Your name *", "Téléphone ou courriel *": "Phone or email *", "Total à payer à la porte": "Total to pay at the door", "Confirmer la réservation": "Confirm reservation", "Aucun paiement demandé maintenant. Annulation possible ci-dessous, dans « Mes billets ».": "No payment requested now. Cancellation is available below, in “My tickets.”", "Espace organisateur — aperçu": "Organizer space — overview", "Aperçu des places sur cette page. Les événements sont publiés immédiatement, sans approbation préalable; leurs réservations sont enregistrées dans la base NjokaVibes, paiement à la porte.": "Overview of seats on this page. Events are published immediately, with no prior approval; their reservations are saved in the NjokaVibes database, payment at the door.", "Billets réservés": "Tickets booked", "Places restantes": "Seats left", "À percevoir à la porte": "To collect at the door", "Mes billets": "My tickets", "Vos réservations faites sur cette page, avec leur code à présenter à l'entrée.": "Your reservations made on this page, with their code to show at the entrance.", "Les zones où ça bouge": "Where it's happening", "Chaque zone regroupe les événements de sa localité. Touchez une zone pour voir ses événements.": "Each zone groups the events in its area. Tap a zone to see its events.", "Votre ville n'y est pas encore ?": "Is your city not there yet?", "Ajoutez votre événement quand même, en indiquant votre ville dans le formulaire : la communauté grandit, zone par zone.": "Add your event anyway, indicating your city in the form: the community grows, zone by zone.", "Publier dans ma ville": "Publish in my city", "Ajouter un événement": "Add an event", "Un concert, un afterwork, une fête de quartier, une manifestation culturelle ? Tout le monde peut annoncer ce qui se prépare dans sa localité.": "A concert, an afterwork party, a neighbourhood party, a cultural event? Anyone can announce what's coming up in their area.", "Nom de l'événement *": "Event name *", "Catégorie *": "Category *", "Ville / zone *": "City / zone *", "Nom de votre ville *": "Your city name *", "Votre ville n'est pas encore une zone NjokaVibes ? Indiquez-la : votre annonce paraîtra quand même, et la communauté grandit.": "Is your city not a NjokaVibes zone yet? Enter it: your listing will still appear, and the community grows.", "Lieu": "Venue", "Prix d'entrée": "Admission price", "Date *": "Date *", "(jj/mm/aaaa)": "(dd/mm/yyyy)", "Heure de début *": "Start time *", "(24 h)": "(24-hour)", "Heure de fin": "End time", "Nom de l'organisateur *": "Organizer name *", "Courriel de l'organisateur": "Organizer email", "Téléphone de l'organisateur": "Organizer phone", "Indiquez au moins un courriel ou un téléphone. Ces coordonnées sont visibles seulement dans le tableau de bord administrateur, jamais publiquement.": "Enter at least an email or a phone number. These details are visible only in the admin dashboard, never publicly.", "Billetterie de l'événement": "Event ticketing", "Les visiteurs réserveront ici et paieront à la porte. Laissez le prix à 0 pour une entrée gratuite.": "Visitors will book here and pay at the door. Leave the price at 0 for free admission.", "Réservation de billets": "Ticket booking", "Activée — réservation + paiement à la porte": "Enabled — booking + payment at the door", "Désactivée — entrée sans réservation": "Disabled — entry without booking", "Billet 1 — nom": "Ticket 1 — name", "Billet 1 — prix ($)": "Ticket 1 — price ($)", "Billet 1 — places disponibles": "Ticket 1 — seats available", "Billet 2 — nom": "Ticket 2 — name", "(optionnel, ex. : VIP)": "(optional, e.g. VIP)", "Billet 2 — prix ($)": "Ticket 2 — price ($)", "Billet 2 — places disponibles": "Ticket 2 — seats available", "Description": "Description", "Publier l'événement": "Publish event", "Votre événement est publié immédiatement. L'administration peut le retirer s'il ne respecte pas les modalités de NjokaVibes.": "Your event is published immediately. The administration may remove it if it does not respect NjokaVibes' terms.", "3 premiers mois gratuits": "First 3 months free", "sans engagement": "no commitment", "Tous les événements de la diaspora, par zone et géolocalisés": "All diaspora events, by zone and geolocated", "Alertes dès qu'une nouvelle annonce paraît près de chez vous": "Alerts as soon as a new listing appears near you", "Publication illimitée pour les organisateurs": "Unlimited publishing for organizers", "Réservation de billets avec code, paiement à la porte": "Ticket booking with a code, payment at the door", "Ajout à l'agenda en un clic": "Add to calendar in one click", "Dans le backlog": "In the backlog", "Ce qui viendra après le test, selon vos retours :": "What will come next, based on your feedback:", "Comptes organisateurs": "Organizer accounts", "Un espace personnel pour publier et gérer vos annonces.": "A personal space to publish and manage your listings.", "Notifications push": "Push notifications", "Être alerté dès qu'une annonce paraît près de chez vous.": "Get alerted as soon as a listing appears near you.", "Publication visible par tous": "Publishing visible to everyone", "Les annonces ajoutées seront visibles par tous les visiteurs.": "Added listings will be visible to all visitors.", "Paiement en ligne des billets": "Online ticket payment", "Après la réservation et le paiement à la porte : payer ses places par carte, billet QR par courriel et scan à l'entrée.": "After booking and paying at the door: pay for seats by card, QR ticket by email and scan at the entrance.", "Nouvelles villes": "New cities", "Étendre les zones au fil des demandes de la diaspora.": "Expand zones as the diaspora requests them.", "Application mobile": "Mobile app", "NjokaVibes dans la poche, sur iOS et Android.": "NjokaVibes in your pocket, on iOS and Android.", "Le repère des événements de la diaspora.": "The home of diaspora events.", "Un produit BravdAF Inc.": "A BravdAF Inc. product.", "NjokaVibes — retour en haut": "NjokaVibes — back to top", "Logo NjokaVibes : un djembé souriant entouré de notes de musique et de motifs festifs": "NjokaVibes logo: a smiling djembe surrounded by music notes and festive patterns", "Navigation principale": "Main navigation", "Voir les nouveautés": "See what's new", "Rechercher un événement, un artiste, un lieu…": "Search for an event, an artist, a venue…", "Rechercher un événement": "Search for an event", "Filtrer par ville": "Filter by city", "Filtrer par catégorie": "Filter by category", "Ex. : Marie N.": "E.g. Marie N.", "Pour vous joindre si l'événement change": "So we can reach you if the event changes", "Carte montrant les zones d'événements : Gatineau, Ottawa, Montréal, Toronto et Québec": "Map showing event zones: Gatineau, Ottawa, Montreal, Toronto and Quebec City", "Carte des zones d'événements": "Event zone map", "Ex. : Afterwork Party du vendredi": "E.g. Friday Afterwork Party", "Ex. : Baltimore": "E.g. Baltimore", "Ex. : Salle communautaire, bar, parc…": "E.g. Community hall, bar, park…", "Ex. : Gratuit, 20 $, 15 $ en prévente": "E.g. Free, $20, $15 presale", "jj/mm/aaaa": "dd/mm/yyyy", "Nom de la personne ou de l'organisation": "Name of the person or organization", "Coordonnée privée, non publique": "Private contact detail, not public", "Ex. : 20": "E.g. 20", "Ex. : 100": "E.g. 100", "Ex. : VIP": "E.g. VIP", "Ex. : 50": "E.g. 50", "Ex. : 30": "E.g. 30", "Artistes invités, ambiance, ce qu'il faut savoir avant de venir…": "Guest artists, atmosphere, what to know before coming…", "Tous": "All", "Toutes les villes": "All cities", "Autre ville…": "Other city…", "Concert": "Concert", "Afterwork": "Afterwork", "Fête": "Party", "Festival": "Festival", "Culture": "Culture", "Manifestation": "Cultural gathering", "Sport": "Sport", "Autre": "Other", "Nouveau": "New", "Quand": "When", "Heure": "Time", "Où": "Where", "Prix": "Price", "Par": "By", "Complet": "Sold out", "Ajouter à l'agenda": "Add to calendar", "Itinéraire": "Directions", "Aucun événement dans cette sélection": "No events in this selection", "Essayez une autre ville ou une autre catégorie — ou soyez la première personne à annoncer quelque chose ici.": "Try another city or category — or be the first person to announce something here.", "Aucun événement avec billetterie pour le moment.": "No ticketed events at the moment.", "Prix à confirmer sur place": "Price to confirm at the venue", "Gratuit": "Free", "Entrée gratuite — rien à payer": "Free admission — nothing to pay", "À payer à la porte": "To pay at the door", "À confirmer sur place": "To confirm at the venue", "Total à payer à la porte (+ prix à confirmer sur place)": "Total to pay at the door (+ price to confirm at the venue)", "Choisissez au moins un billet avec le bouton + ci-dessus, puis confirmez.": "Choose at least one ticket with the + button above, then confirm.", "Choisissez un événement.": "Choose an event.", "Choisissez au moins un billet avec le bouton + ci-dessus, puis confirmez à nouveau.": "Choose at least one ticket with the + button above, then confirm again.", "Indiquez votre nom : c'est celui qu'on demandera à l'entrée.": "Enter your name: it's the name that will be asked for at the entrance.", "Indiquez un téléphone ou un courriel valide, pour vous joindre si l'événement change.": "Enter a valid phone number or email, so we can reach you if the event changes.", "Enregistrement…": "Saving…", "Réservation confirmée": "Reservation confirmed", "Présentez ce code à l'entrée. Aucun paiement n'a été demandé en ligne : vous payez à la porte.": "Show this code at the entrance. No online payment was requested: you pay at the door.", "Télécharger le billet": "Download ticket", "Copier le code": "Copy code", "Code copié ✓": "Code copied ✓", "Aucune réservation pour le moment": "No reservations yet", "Choisissez un événement ci-dessus et réservez vos places : votre code apparaîtra ici.": "Choose an event above and book your seats: your code will appear here.", "Annuler": "Cancel", "Suivi en direct — arrêter": "Live tracking — stop", "Localisation en cours… (touchez pour annuler)": "Locating… (tap to cancel)", "Près de vous, bientôt": "Near you, soon", "Sélection automatique selon votre position en temps réel et les dates à venir. Touchez un événement pour le voir dans la liste.": "Automatic selection based on your real-time location and upcoming dates. Tap an event to see it in the list.", "Position momentanément indisponible — le dernier tri par distance est conservé, le suivi continue.": "Location temporarily unavailable — the last distance sorting is kept, tracking continues.", "La géolocalisation n'est pas disponible sur cet appareil. Choisissez votre ville dans le filtre ci-dessus.": "Geolocation is not available on this device. Choose your city in the filter above.", "Localisation en cours…": "Locating…", "Position non partagée. Aucun souci : choisissez votre ville dans le filtre ci-dessus pour voir ses événements.": "Location not shared. No problem: choose your city in the filter above to see its events.", "Votre position est introuvable pour le moment (signal faible ou délai dépassé). Réessayez, ou choisissez votre ville ci-dessus.": "Your location can't be found right now (weak signal or timeout). Try again, or choose your city above.", "Suivi de position arrêté. Choisissez votre ville ci-dessus, ou relancez la localisation quand vous voulez.": "Location tracking stopped. Choose your city above, or restart location whenever you like.", "Zone la plus proche": "Nearest zone", "Indiquez le nom de votre ville pour publier l'annonce.": "Enter your city name to publish the listing.", "Vérifiez la date au format jj/mm/aaaa et les heures au format 24 h (ex. : 22:00).": "Check the date in dd/mm/yyyy format and times in 24-hour format (e.g. 22:00).", "Billetterie : indiquez le nombre de places (au moins 1) pour chaque billet, et un prix valide (0 = gratuit, vide = à confirmer sur place).": "Ticketing: enter the number of seats (at least 1) for each ticket, and a valid price (0 = free, empty = to confirm at the venue).", "Indiquez le nom de l'organisateur.": "Enter the organizer's name.", "Indiquez au moins un courriel ou un téléphone d'organisateur, pour l'administration. Ces coordonnées ne seront pas publiques.": "Enter at least an organizer email or phone number, for administration. These details will not be public.", "Vérifiez le courriel de l'organisateur.": "Check the organizer's email.", "Envoi en cours…": "Sending…", "Entrée sans réservation": "Entry without booking", "Complet — plus de places": "Sold out — no seats left", "Entrée libre": "Free admission", "Illustration d'une chanteuse sur scène devant une foule en fête, djembés et confettis": "Illustration of a singer on stage before a celebrating crowd, djembes and confetti", "Illustration d'un afterwork festif : un DJ aux platines entouré d'amis qui dansent": "Illustration of a festive afterwork party: a DJ at the turntables surrounded by dancing friends", "Illustration d'une soirée dansante afrobeat sous une boule à facettes": "Illustration of an Afrobeat dance night under a disco ball", "Illustration d'un festival des cultures africaines en plein air, étals, danseurs et djembés": "Illustration of an outdoor African cultures festival, stalls, dancers and djembes", "Illustration d'un repas communautaire partagé autour d'une grande table": "Illustration of a community meal shared around a large table", "Illustration d'un rassemblement culturel festif dans la rue, drapeaux colorés et djembé": "Illustration of a festive cultural gathering in the street, colourful flags and a djembe", "Position en temps réel : zone la plus proche,":"Real-time location: nearest zone,",
 "). Les événements sont triés du plus proche au plus loin et se mettent à jour quand vous vous déplacez.":"). Events are sorted from nearest to farthest and update as you move.",
 "Illustration d'un artiste sur scène devant une foule en fête": "Illustration of an artist on stage before a celebrating crowd"};
 var lang="fr"; try{lang=localStorage.getItem("njokavibes-lang")==="en"?"en":"fr";}catch(e){}
@@ -2532,14 +2573,15 @@ async function ensureProfile(data){
 }
 async function loadReferral(user){
  var prof=await sb.from("njoka_profiles").select("*").eq("user_id",user.id).maybeSingle();
- if(prof.error){$("njokaProfileForm").hidden=true;$("njokaReferral").hidden=true;
+ if(prof.error){$("njokaProfileForm").hidden=true;$("njokaReferral").hidden=true;$("njokaDashboard").hidden=true;
    msg("Profil et parrainage momentanément indisponibles.","Profile and referral temporarily unavailable.");return}
  if(!prof.data){
    var pending=pendingProfile();
    if(pending){try{await ensureProfile(pending);return loadReferral(user)}catch(e){}}
-   $("njokaProfileForm").hidden=false;$("njokaReferral").hidden=true;return;
+   $("njokaProfileForm").hidden=false;$("njokaReferral").hidden=true;$("njokaDashboard").hidden=true;return;
  }
  $("njokaProfileForm").hidden=true;$("njokaReferral").hidden=false;
+ loadDashboard(user,prof.data);
  $("njokaRefLink").value="https://njokavibes.bravdaf.com/?ref="+prof.data.referral_code;
  var bal=await sb.rpc("njoka_my_coin_balance");
  var balance=(bal&&typeof bal.data==="number")?bal.data:0;
@@ -2557,9 +2599,181 @@ async function loadReferral(user){
    :last.status==="applied"?(en()?"Your free month has been applied.":"Votre mois gratuit a été appliqué.")
    :(en()?"Your last exchange was refused and your coins were returned.":"Votre dernier échange a été refusé et vos pièces ont été rendues."));
 }
+
+/* Tableau de bord organisateur : événements liés au courriel du compte. */
+var dashEvents=[], dashUser=null, dashEditingId=null;
+function dashEsc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function dashMoney(n){return (Math.round(n*100)/100).toLocaleString(en()?"en-CA":"fr-CA",{minimumFractionDigits:(n%1?2:0),maximumFractionDigits:2})+" $"}
+function dashMsg(fr,enText){$("njokaDashMsg").textContent=en()?enText:fr}
+function dashSplitMeta(description){
+ var marker="\n\n[NjokaVibes-meta] ", text=String(description||""), meta=null, idx=text.indexOf(marker);
+ if(idx!==-1){try{meta=JSON.parse(text.slice(idx+marker.length))}catch(e){meta=null} text=text.slice(0,idx)}
+ return {text:text.trim(),meta:meta,marker:marker};
+}
+async function loadDashboard(user,profile){
+ var box=$("njokaDashboard");
+ if(!profile||profile.role!=="organisateur"){box.hidden=true;return}
+ box.hidden=false; dashUser=user;
+ /* Préremplir le formulaire de publication avec le compte connecté. */
+ var fe=$("fOrganizerEmail"), fn=$("fOrganizer");
+ if(fe&&!fe.value)fe.value=user.email||"";
+ if(fn&&!fn.value&&profile.full_name)fn.value=profile.full_name;
+ dashMsg("Chargement de vos événements…","Loading your events…");
+ var q=await sb.from("njoka_events")
+   .select("id,title,description,event_date,venue,city,price_cad,capacity,status,organizer_email,created_at")
+   .ilike("organizer_email",user.email)
+   .order("event_date",{ascending:true});
+ if(q.error){dashEvents=[];renderDashboard([]);
+   dashMsg("Tableau de bord momentanément indisponible. Réessayez dans un instant.","Dashboard temporarily unavailable. Try again in a moment.");return}
+ dashEvents=q.data||[];
+ var ids=dashEvents.map(function(e){return e.id});
+ var reservations=[];
+ if(ids.length){
+   var rq=await sb.from("njoka_reservations")
+     .select("id,event_id,customer_name,customer_email,customer_phone,quantity,status,created_at")
+     .in("event_id",ids).order("created_at",{ascending:false});
+   if(!rq.error)reservations=rq.data||[];
+ }
+ renderDashboard(reservations);
+}
+function renderDashboard(reservations){
+ var byEvent={};
+ reservations.forEach(function(r){(byEvent[r.event_id]=byEvent[r.event_id]||[]).push(r)});
+ var totalReserved=0,totalRemaining=0,totalDue=0,hasUnknownPrice=false;
+ var now=new Date(); now.setHours(0,0,0,0);
+ var upcoming=[],past=[];
+ dashEvents.forEach(function(ev){
+   var list=(byEvent[ev.id]||[]).filter(function(r){return r.status!=="cancelled"});
+   var reserved=list.reduce(function(sum,r){return sum+(r.quantity||0)},0);
+   var remaining=(ev.capacity===null||ev.capacity===undefined)?null:Math.max(0,ev.capacity-reserved);
+   var due=(ev.price_cad===null||ev.price_cad===undefined)?null:reserved*Number(ev.price_cad);
+   if(due===null&&reserved>0)hasUnknownPrice=true;
+   totalReserved+=reserved;
+   if(remaining!==null)totalRemaining+=remaining;
+   if(due!==null)totalDue+=due;
+   var item={ev:ev,list:list,reserved:reserved,remaining:remaining,due:due};
+   (new Date(ev.event_date)>=now?upcoming:past).push(item);
+ });
+ $("njokaDashEvents").textContent=dashEvents.length;
+ $("njokaDashReserved").textContent=totalReserved;
+ $("njokaDashRemaining").textContent=totalRemaining;
+ $("njokaDashDue").textContent=(en()?"To collect at the door: ":"À percevoir à la porte : ")+dashMoney(totalDue)
+   +(hasUnknownPrice?(en()?" + prices to confirm at the venue":" + prix à confirmer sur place"):"");
+ function card(item){
+   var ev=item.ev, d=new Date(ev.event_date);
+   var dateLabel=d.toLocaleDateString(en()?"en-CA":"fr-CA",{weekday:"long",day:"numeric",month:"long",year:"numeric"})
+     +" · "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+   var resHtml=item.list.length?('<ul class="hint" style="margin:8px 0 0;padding-left:18px">'+item.list.map(function(r){
+     var contact=r.customer_email||r.customer_phone||"";
+     return "<li>"+dashEsc(r.customer_name)+" — "+r.quantity+(en()?" seat(s)":" place(s)")
+       +(contact?" · "+dashEsc(contact):"")+"</li>";
+   }).join("")+"</ul>")
+     :'<p class="hint" style="margin:8px 0 0">'+(en()?"No reservations yet.":"Aucune réservation pour le moment.")+"</p>";
+   return '<div style="margin:0 0 14px;padding:14px;border:1px solid rgba(0,0,0,.12);border-radius:12px">'
+     +"<strong>"+dashEsc(ev.title)+"</strong>"
+     +'<p class="hint" style="margin:4px 0">'+dashEsc(dateLabel)+" · "+dashEsc(ev.venue?ev.venue+" · ":"")+dashEsc(ev.city)+"</p>"
+     +'<p class="hint" style="margin:4px 0">'+item.reserved+(en()?" seat(s) booked":" place(s) réservée(s)")
+     +" · "+(item.remaining===null?(en()?"no seat limit shown":"sans limite de places affichée"):item.remaining+(en()?" seat(s) left":" place(s) restante(s)"))
+     +" · "+(en()?"to collect: ":"à percevoir : ")+(item.due===null?(en()?"price to confirm at the venue":"prix à confirmer sur place"):dashMoney(item.due))+"</p>"
+     +resHtml
+     +'<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">'
+     +'<button type="button" class="btn btn-primary" data-dash-edit="'+ev.id+'">'+(en()?"Edit":"Modifier")+"</button>"
+     +'<button type="button" class="btn" data-dash-delete="'+ev.id+'" style="background:#ffffff;color:#b00020;border:2px solid #b00020">'+(en()?"Delete":"Supprimer")+"</button>"
+     +"</div></div>";
+ }
+ function section(titleFr,titleEn,items){
+   if(!items.length)return "";
+   return '<h5 style="margin:14px 0 10px;font-size:1rem">'+(en()?titleEn:titleFr)+"</h5>"+items.map(card).join("");
+ }
+ $("njokaDashList").innerHTML=dashEvents.length
+   ? section("Événements publiés à venir","Upcoming published events",upcoming)
+     + section("Événements passés","Past events",past)
+   : '<p class="hint" style="margin:0">'+(en()
+       ?"No event yet with this account email. Publish your first event below: it will appear here with its reservations."
+       :"Aucun événement pour le moment avec le courriel de ce compte. Publiez votre premier événement ci-dessous : il apparaîtra ici avec ses réservations.")+"</p>";
+ dashMsg("","");
+ $("njokaDashList").querySelectorAll("[data-dash-edit]").forEach(function(btn){
+   btn.addEventListener("click",function(){startDashEdit(btn.getAttribute("data-dash-edit"))});
+ });
+ $("njokaDashList").querySelectorAll("[data-dash-delete]").forEach(function(btn){
+   btn.addEventListener("click",function(){deleteDashEvent(btn.getAttribute("data-dash-delete"))});
+ });
+}
+function startDashEdit(id){
+ var ev=dashEvents.filter(function(e){return String(e.id)===String(id)})[0];
+ if(!ev)return;
+ dashEditingId=ev.id;
+ var d=new Date(ev.event_date);
+ $("njokaEditTitle").value=ev.title||"";
+ $("njokaEditDate").value=String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear();
+ $("njokaEditTime").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ $("njokaEditVenue").value=ev.venue||"";
+ $("njokaEditCity").value=ev.city||"";
+ $("njokaEditPrice").value=(ev.price_cad===null||ev.price_cad===undefined)?"":String(ev.price_cad);
+ $("njokaEditCapacity").value=(ev.capacity===null||ev.capacity===undefined)?"":String(ev.capacity);
+ $("njokaEditDesc").value=dashSplitMeta(ev.description).text;
+ $("njokaDashEdit").hidden=false;
+ $("njokaDashEdit").scrollIntoView({behavior:"smooth",block:"center"});
+ $("njokaEditTitle").focus({preventScroll:true});
+}
+$("njokaEditCancel").addEventListener("click",function(){$("njokaDashEdit").hidden=true;dashEditingId=null});
+$("njokaDashEdit").addEventListener("submit",async function(e){
+ e.preventDefault();
+ var ev=dashEvents.filter(function(x){return String(x.id)===String(dashEditingId)})[0];
+ if(!ev||!dashUser)return;
+ var title=$("njokaEditTitle").value.trim();
+ var dateRaw=$("njokaEditDate").value.trim().replace(/\D/g,"");
+ var time=$("njokaEditTime").value.trim();
+ var city=$("njokaEditCity").value.trim();
+ var priceRaw=$("njokaEditPrice").value.trim().replace(",",".");
+ var capRaw=$("njokaEditCapacity").value.trim();
+ if(title.length<3||dateRaw.length!==8||!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(time)||city.length<2){
+   dashMsg("Vérifiez le nom, la date (jj/mm/aaaa), l'heure (24 h) et la ville.","Check the name, date (dd/mm/yyyy), time (24-hour) and city.");return}
+ var iso=dateRaw.slice(4,8)+"-"+dateRaw.slice(2,4)+"-"+dateRaw.slice(0,2);
+ var when=new Date(iso+"T"+time+":00");
+ if(isNaN(when.getTime())){dashMsg("Date invalide.","Invalid date.");return}
+ var price=priceRaw===""?null:parseFloat(priceRaw);
+ if(price!==null&&(isNaN(price)||price<0)){dashMsg("Prix invalide.","Invalid price.");return}
+ var capacity=capRaw===""?null:parseInt(capRaw,10);
+ if(capacity!==null&&(isNaN(capacity)||capacity<1)){dashMsg("Nombre de places invalide.","Invalid number of seats.");return}
+ var parts=dashSplitMeta(ev.description);
+ var description=$("njokaEditDesc").value.trim();
+ if(parts.meta){
+   if(price!==null)parts.meta.priceText=dashMoney(price);
+   description=description+parts.marker+JSON.stringify(parts.meta);
+ }
+ var btn=$("njokaEditSave"); btn.disabled=true;
+ var r=await sb.from("njoka_events").update({
+   title:title,event_date:when.toISOString(),venue:$("njokaEditVenue").value.trim()||null,
+   city:city,price_cad:price,capacity:capacity,description:description||null
+ }).eq("id",ev.id).ilike("organizer_email",dashUser.email).select("id");
+ btn.disabled=false;
+ if(r.error||!r.data||!r.data.length){
+   dashMsg("Modification non enregistrée. Réessayez dans un instant.","Change not saved. Try again in a moment.");return}
+ $("njokaDashEdit").hidden=true; dashEditingId=null;
+ dashMsg("Événement modifié.","Event updated.");
+ var got=await sb.auth.getUser();
+ if(got.data&&got.data.user)await loadDashboard(got.data.user,{role:"organisateur"});
+});
+async function deleteDashEvent(id){
+ var ev=dashEvents.filter(function(e){return String(e.id)===String(id)})[0];
+ if(!ev||!dashUser)return;
+ var sure=window.confirm(en()
+   ?"Delete “"+ev.title+"” and its reservations? This cannot be undone."
+   :"Supprimer « "+ev.title+" » et ses réservations ? C'est irréversible.");
+ if(!sure)return;
+ var r=await sb.from("njoka_events").delete().eq("id",ev.id)
+   .ilike("organizer_email",dashUser.email).select("id");
+ if(r.error||!r.data||!r.data.length){
+   dashMsg("Suppression non effectuée. Réessayez dans un instant.","Deletion not completed. Try again in a moment.");return}
+ if(String(dashEditingId)===String(id)){$("njokaDashEdit").hidden=true;dashEditingId=null}
+ dashMsg("Événement supprimé.","Event deleted.");
+ var got=await sb.auth.getUser();
+ if(got.data&&got.data.user)await loadDashboard(got.data.user,{role:"organisateur"});
+}
 async function refresh(){
  var got=await sb.auth.getUser(); var user=got.data&&got.data.user;
- $("njokaSignedOut").hidden=!!user; $("njokaSignedIn").hidden=!user; $("njokaAccountIntro").textContent=user?(en()?"Your account is created and you are signed in.":"Votre compte est créé et vous êtes connecté."):(en()?"Create your account or sign in with your email. No password: we email you a sign-in link.":"Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un lien de connexion.");
+ $("njokaSignedOut").hidden=!!user; $("njokaSignedIn").hidden=!user; $("njokaAccountIntro").textContent=user?(en()?"Your account is created and you are signed in.":"Votre compte est créé et vous êtes connecté."):(en()?"Create your account or sign in with your email. No password: we email you a 6-digit code.":"Créez votre compte ou connectez-vous avec votre courriel. Aucun mot de passe : nous vous envoyons un code à 6 chiffres par courriel.");
  if(!user){$("njokaAccountStatus").textContent="";return null}
  var q=await sb.from("njoka_subscription_status").select("*").eq("user_id",user.id).order("current_period_end",{ascending:false}).limit(1);
  var sub=q.data&&q.data[0];
@@ -2570,15 +2784,87 @@ async function refresh(){
  return user;
 }
 if(localStorage.getItem("njoka-ref"))$("njokaRefNotice").hidden=false;
-$("njokaSignInBtn").addEventListener("click",async function(){
- var email=$("njokaEmail").value.trim(); if(!email){msg("Entrez votre courriel.","Enter your email.");return}
+/* Code OTP par courriel : 6 chiffres, lien magique en secours. */
+var otpEmail="",otpCreate=false,otpTimer=null,otpWait=0;
+function accountForm(){
+ var email=$("njokaEmail").value.trim().toLowerCase();
+ if(!email||email.indexOf("@")<1){msg("Entrez votre courriel.","Enter your email.");$("njokaEmail").focus();return null}
  var profile={full_name:$("njokaFullName").value.trim(),city:$("njokaCity").value.trim(),phone:$("njokaPhone").value.trim(),role:$("njokaRole").value};
  var filled=[profile.full_name,profile.city,profile.phone,profile.role].filter(Boolean).length;
- if(filled>0&&filled<4){msg("Nouveau compte : complétez nom, ville, téléphone et Participant ou organisateur.","New account: complete name, city, phone and Participant or organizer.");return}
+ if(filled>0&&filled<4){msg("Nouveau compte : complétez nom, ville, téléphone et Participant ou organisateur.","New account: complete name, city, phone and Participant or organizer.");return null}
  if(filled===4){try{localStorage.setItem("njoka-pending-profile",JSON.stringify(profile))}catch(e){}}
- var r=await sb.auth.signInWithOtp({email:email,options:{emailRedirectTo:"https://njokavibes.bravdaf.com"}});
- if(r.error)msg("Envoi impossible : "+r.error.message,"Could not send: "+r.error.message);
- else msg("Lien envoyé. Ouvrez le nouveau courriel BravdAF et cliquez le lien une seule fois pour créer votre compte et vous connecter.","Link sent. Open the new BravdAF email and click the link once to create your account and sign in.");
+ return {email:email,create:filled===4};
+}
+function otpErrorText(err){
+ var m=String((err&&err.message)||"").toLowerCase();
+ if(m.indexOf("signups not allowed")>-1||m.indexOf("user not found")>-1)
+   return en()?"No account with this email yet. Complete name, city, phone and Participant or organizer above, then request the code again.":"Aucun compte avec ce courriel pour le moment. Complétez nom, ville, téléphone et Participant ou organisateur ci-dessus, puis redemandez le code.";
+ if(m.indexOf("rate")>-1||m.indexOf("too many")>-1||m.indexOf("seconds")>-1)
+   return en()?"Too many attempts. Wait a minute, then request a new code.":"Trop de tentatives. Attendez une minute, puis demandez un nouveau code.";
+ if(m.indexOf("expired")>-1||m.indexOf("invalid")>-1||m.indexOf("token")>-1)
+   return en()?"This code is incorrect or expired. Check the 6 digits, or request a new code.":"Ce code est incorrect ou expiré. Vérifiez les 6 chiffres, ou demandez un nouveau code.";
+ return en()?"Could not complete this step. Try again in a moment.":"Impossible de terminer cette étape. Réessayez dans un instant.";
+}
+function otpCountdown(){
+ var btn=$("njokaOtpResendBtn"); if(!btn)return;
+ if(otpTimer)clearInterval(otpTimer);
+ otpWait=60; btn.disabled=true;
+ var tick=function(){
+   if(otpWait<=0){clearInterval(otpTimer);otpTimer=null;btn.disabled=false;
+     btn.textContent=en()?"Resend the code":"Renvoyer le code";return}
+   btn.textContent=(en()?"Resend the code in ":"Renvoyer le code dans ")+otpWait+" s";
+   otpWait--;
+ };
+ tick(); otpTimer=setInterval(tick,1000);
+}
+async function sendOtpCode(){
+ var f=accountForm(); if(!f)return;
+ otpEmail=f.email; otpCreate=f.create;
+ var btn=$("njokaSignInBtn"); btn.disabled=true;
+ var r=await sb.auth.signInWithOtp({email:f.email,options:{shouldCreateUser:f.create}});
+ btn.disabled=false;
+ if(r.error){msg(otpErrorText(r.error),otpErrorText(r.error));return}
+ $("njokaOtpBox").hidden=false; $("njokaOtpCode").value="";
+ msg("Code envoyé à "+f.email+". Entrez les 6 chiffres reçus par courriel pour finaliser.","Code sent to "+f.email+". Enter the 6 digits received by email to finish.");
+ otpCountdown();
+ $("njokaOtpBox").scrollIntoView({behavior:"smooth",block:"center"});
+ $("njokaOtpCode").focus();
+}
+$("njokaSignInBtn").addEventListener("click",sendOtpCode);
+$("njokaOtpResendBtn").addEventListener("click",async function(){
+ if(!otpEmail){sendOtpCode();return}
+ var btn=$("njokaOtpResendBtn"); btn.disabled=true;
+ var r=await sb.auth.signInWithOtp({email:otpEmail,options:{shouldCreateUser:otpCreate}});
+ if(r.error){btn.disabled=false;msg(otpErrorText(r.error),otpErrorText(r.error));return}
+ $("njokaOtpCode").value="";
+ msg("Nouveau code envoyé à "+otpEmail+". Utilisez seulement le dernier code reçu.","New code sent to "+otpEmail+". Use only the latest code received.");
+ otpCountdown(); $("njokaOtpCode").focus();
+});
+$("njokaOtpVerifyBtn").addEventListener("click",async function(){
+ var code=$("njokaOtpCode").value.replace(/\D/g,"");
+ if(!otpEmail){msg("Demandez d'abord un code avec votre courriel.","Request a code with your email first.");return}
+ if(code.length!==6){msg("Entrez les 6 chiffres du code reçu par courriel.","Enter the 6 digits of the code received by email.");$("njokaOtpCode").focus();return}
+ var btn=$("njokaOtpVerifyBtn"); btn.disabled=true;
+ var r=await sb.auth.verifyOtp({email:otpEmail,token:code,type:"email"});
+ btn.disabled=false;
+ if(r.error){msg(otpErrorText(r.error),otpErrorText(r.error));return}
+ $("njokaOtpBox").hidden=true;
+ msg("Code accepté. Votre compte est créé et vous êtes connecté.","Code accepted. Your account is created and you are signed in.");
+ await refresh();
+});
+$("njokaOtpCode").addEventListener("input",function(){
+ this.value=this.value.replace(/\D/g,"").slice(0,6);
+});
+$("njokaOtpCode").addEventListener("keydown",function(e){
+ if(e.key==="Enter"){e.preventDefault();$("njokaOtpVerifyBtn").click()}
+});
+$("njokaMagicBtn").addEventListener("click",async function(){
+ var f=accountForm(); if(!f)return;
+ var btn=$("njokaMagicBtn"); btn.disabled=true;
+ var r=await sb.auth.signInWithOtp({email:f.email,options:{shouldCreateUser:f.create,emailRedirectTo:"https://njokavibes.bravdaf.com"}});
+ btn.disabled=false;
+ if(r.error){msg(otpErrorText(r.error),otpErrorText(r.error));return}
+ msg("Lien envoyé. Ouvrez le nouveau courriel BravdAF et cliquez le lien une seule fois pour créer votre compte et vous connecter.","Link sent. Open the new BravdAF email and click the link once to create your account and sign in.");
 });
 document.querySelectorAll(".njokaSubscribeBtn").forEach(function(btn){
  btn.addEventListener("click",async function(){
