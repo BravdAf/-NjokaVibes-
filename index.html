@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#14104a" />
-<meta name="njoka-version" content="2026-12-30-2225" />
+<meta name="njoka-version" content="2026-12-30-2232" />
 <meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -56,7 +56,7 @@
   .brand .name em{font-style:normal;color:#ffb020}
   .brand .tag{display:block;font-size:.72rem;color:#cfc8f5;font-weight:600;letter-spacing:.04em}
   nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap;align-items:center}
-  nav a{text-decoration:none;font-weight:600;font-size:.95rem;padding:11px 12px;border-radius:10px;color:#e9e5ff}
+  header nav a{text-decoration:none;font-weight:600;font-size:.95rem;padding:11px 12px;border-radius:10px;color:#e9e5ff}
   nav a:hover{background:rgba(255,255,255,.12)}
   .bell{position:relative;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:12px;
     width:44px;height:44px;display:grid;place-items:center}
@@ -387,7 +387,7 @@
 .account-actions{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
 .account-top{display:inline-flex;align-items:center;justify-content:center;min-height:48px;font:inherit;font-weight:800;border:2px solid transparent;border-radius:999px;padding:11px 18px;text-decoration:none;white-space:nowrap;cursor:pointer}
 .account-signin{background:#ffb020;color:#2b1d00!important}
-.account-signup{background:#e91e63;color:#fff!important}
+.account-signup{background:#c2185b;color:#fff!important}
 .account-top[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
 .account-top:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .account-mode-switch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
@@ -450,6 +450,50 @@
     .grid{gap:22px}
     .card-top{padding:20px 20px 0}.card-body{padding:14px 20px 0}.meta{padding:0 20px}.card-actions{padding:20px}
   }
+
+  /* Lisibilité : aucun en-tête ni texte en gris clair, contraste fort partout */
+  :root{--ink:#120d33;--muted:#3f3862;--link:#3d1bb3;--teal-text:#00695c;--orange-ink:#9a3d00}
+  @media (prefers-color-scheme: dark){:root{--ink:#ffffff;--muted:#e8e3ff;--link:#ffcf6e;--teal-text:#7fe3cf;--orange-ink:#ffb37a}}
+  body{color:var(--ink)}
+  h1,h2,h3,h4,h5,h6{color:var(--ink);opacity:1}
+  p,li,small,label,legend,.fieldset-title{opacity:1}
+  header,header h1,header h2,header h3,.hero,.hero h1,.reco,.reco h3,.stub,.stub h3,.price-card,.price-card h3,.price-card h4,.price-card h5,footer,footer strong{color:#ffffff}
+  .hero h1 .hl{color:#ffb020}
+  .role-path{color:var(--ink)}
+  .role-path strong{color:var(--ink);font-weight:800;opacity:1}
+  .role-path span{color:var(--muted);font-weight:600}
+  .sec-head p,.card-body,.meta .k,.hint,.geo-status,.geo-privacy,.empty,.zone small,.my-ticket small,.orga-stat .k,.orga-row .orga-head small,.ticket-type .tt-stock,.total-row .total-label,.map-credit,.map-credit a,.bubble,.groups-note,.step p,.backlog-item p{color:var(--muted)}
+  .empty strong,.card h3,.zone strong,.my-ticket strong,.orga-stat .v,.ticket-type .tt-name,.total-row .total-amount{color:var(--ink)}
+  .geo-status strong{color:var(--teal-text)}
+  .zone .count,.ticket-type .tt-price,.step .n{color:var(--orange-ink)}
+  .ticket-steps li{color:var(--ink)}
+  .ticket-steps li strong{color:#b8145e}
+  @media (prefers-color-scheme: dark){.ticket-steps li strong{color:#ff8fbf}}
+  input,select,textarea{background:var(--surface)!important;color:var(--ink)!important;opacity:1}
+  input::placeholder,textarea::placeholder{color:var(--muted)!important;opacity:1}
+  .price-card input,.price-card select,.price-card textarea{background:#ffffff!important;color:#120d33!important}
+  .price-card input::placeholder,.price-card textarea::placeholder{color:#3f3862!important;opacity:1}
+  .price-card .hint,.price-card p,.price-card label,.price-card li,.price-card small{color:#f3efff}
+  .price-card .role-price{color:#ffb020}
+  .price-card .legal-check{color:#ffffff}
+  .legal-check{color:var(--ink)}
+  .legal-check a{color:var(--link);font-weight:800;text-decoration:underline}
+  .price-card .legal-check a{color:#ffcf6e}
+  .reco .reco-sub,.reco-item span,.stub .stub-meta,.stub-code p,.hero p.lead,.brand .tag{color:#f3efff}
+  footer{color:#f3efff}
+  .btn-primary,.btn-agenda{background:#b34a00;color:#ffffff;border-color:#b34a00}
+  .btn-primary:hover,.btn-agenda:hover{background:#8f3a00;border-color:#8f3a00}
+  .locate-btn,.nearest-badge{background:#00695c;color:#ffffff}
+  .lang-toggle button{color:#ffffff;opacity:1}
+  .lang-toggle button[aria-pressed="true"]{background:#b34a00;color:#ffffff}
+  .chip{color:var(--ink)}
+  @media (prefers-color-scheme: dark){.chip[aria-pressed="true"]{background:#b34a00;border-color:#b34a00;color:#ffffff}.zone .num{background:#b34a00;color:#ffffff}}
+  button[disabled],.locate-btn[disabled],.stepper button[disabled]{opacity:1}
+  .card-actions .btn-reserve[disabled]{background:var(--chip);color:var(--ink);border-color:var(--muted)}
+  .stepper button[disabled]{background:var(--chip);color:var(--muted)}
+  #njokaRedeemBtn[disabled],#njokaOtpResendBtn[disabled]{opacity:1}
+  .legal-box,.legal-box h2,.legal-box h3,.legal-box h4{color:#120d33}
+  #njokaIosHelp h2{color:inherit}
 </style>
 </head>
 <body>
@@ -1284,8 +1328,8 @@ document.addEventListener("click",function(e){
     "Autre":"Illustration d'un artiste sur scène devant une foule en fête"
   };
   var CAT_COLORS = {
-    "Concert":"#d81b72","Afterwork":"#f96d00","Fête":"#e8a100","Festival":"#00897b",
-    "Culture":"#5e35b1","Cérémonie":"#8e24aa","Manifestation":"#1565c0","Sport":"#2e7d32","Autre":"#546e7a"
+    "Concert":"#d81b72","Afterwork":"#b34a00","Fête":"#8a5a00","Festival":"#00695c",
+    "Culture":"#5e35b1","Cérémonie":"#8e24aa","Manifestation":"#1565c0","Sport":"#2e7d32","Autre":"#37474f"
   };
 
   function cityByName(name){
@@ -1604,12 +1648,12 @@ document.addEventListener("click",function(e){
       card.innerHTML=
         '<div class="card-media">'+
           '<img src="'+esc(ev.image||CAT_IMAGES[ev.cat]||CAT_IMAGES["Autre"])+'" alt="'+esc(ev.image?("Affiche : "+ev.title):(CAT_ALT[ev.cat]||CAT_ALT["Autre"]))+'" loading="lazy" width="1112" height="1120">'+
-          '<span class="tag tag-cat" style="background:'+(CAT_COLORS[ev.cat]||"#546e7a")+'">'+esc(ev.cat)+'</span>'+
+          '<span class="tag tag-cat" style="background:'+(CAT_COLORS[ev.cat]||"#37474f")+'">'+esc(ev.cat)+'</span>'+
           (ev.isNew?'<span class="tag tag-new">Nouveau</span>':"")+
           (dist!==null?'<span class="tag tag-dist">'+esc(fmtDist(dist))+'</span>':"")+
         '</div>'+
         '<div class="card-top">'+
-          '<div class="date-block" style="background:'+(CAT_COLORS[ev.cat]||"#546e7a")+'">'+
+          '<div class="date-block" style="background:'+(CAT_COLORS[ev.cat]||"#37474f")+'">'+
             '<div class="d">'+d.getDate()+'</div>'+
             '<div class="m">'+esc(d.toLocaleDateString("fr-CA",{month:"short"}).replace(".",""))+'</div>'+
           '</div>'+
