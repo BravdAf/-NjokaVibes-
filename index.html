@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#14104a" />
-<meta name="njoka-version" content="2026-12-30-2251" />
+<meta name="njoka-version" content="2026-12-30-2310" />
 <meta name="description" content="NjokaVibes — concerts, fêtes, festivals et soirées de la diaspora africaine, ville par ville, près de chez vous." />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
@@ -396,6 +396,10 @@
 #njokaRole option,#njokaProfileRole option{background:#fff;color:#171238;font-size:1rem}
 #njokaRole:focus-visible,#njokaProfileRole:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
 #njokaAccount{scroll-margin-top:150px}
+.ref-notice{margin:14px 0;padding:14px 16px;border:2px solid #ffb020;border-radius:12px;background:#fff3d6;color:#4a2c00!important;font-weight:800;line-height:1.5}
+.ref-notice strong{color:#8a2b00}
+.ref-notice.is-invalid{border-color:#ff8fbf;background:#ffe3ef;color:#5c0a2e!important}
+.ref-notice.is-invalid strong{color:#a1124f}
 @media(max-width:560px){.account-actions{width:100%;display:grid;grid-template-columns:1fr 1fr}.account-actions .account-top{width:100%;padding:11px 8px;font-size:.92rem}.account-mode-switch{gap:8px}}
 @media(max-width:560px){.lang-toggle{margin-left:2px}.lang-toggle button{padding:4px 6px;font-size:.76rem}}
 
@@ -805,6 +809,7 @@
             <button type="button" class="account-top account-signin" data-account-mode="signin" aria-pressed="true">Se connecter</button>
             <button type="button" class="account-top account-signup" data-account-mode="signup" aria-pressed="false">Créer un compte</button>
           </div>
+          <p class="ref-notice" id="njokaRefNotice" hidden role="status"><span class="legal-fr" id="njokaRefNoticeFr"></span><span class="legal-en" id="njokaRefNoticeEn"></span></p>
           <div id="njokaSignedOut">
             <label for="njokaEmail">Courriel</label>
             <input id="njokaEmail" type="email" autocomplete="email" placeholder="vous@exemple.com" style="width:100%;margin:8px 0;padding:11px;border:1px solid #bbb;border-radius:8px">
@@ -823,7 +828,6 @@
               <option value="organisateur">Organisateur</option>
             </select>
             </div>
-            <p class="hint" id="njokaRefNotice" hidden style="margin:6px 0">Vous arrivez avec un lien de parrainage : il sera lié à votre nouveau compte.</p>
             <label class="legal-check" for="legalAccount"><input type="checkbox" id="legalAccount"><span><span class="legal-fr">J'accepte les <a href="#" data-legal-open="terms">conditions et modalités</a> et la <a href="#" data-legal-open="privacy">politique de confidentialité</a> de NjokaVibes.</span><span class="legal-en">I accept NjokaVibes' <a href="#" data-legal-open="terms">terms and conditions</a> and <a href="#" data-legal-open="privacy">privacy policy</a>.</span></span></label><p class="legal-error" id="legalAccountError" hidden role="alert"></p>
             <button type="button" class="btn btn-primary" id="njokaSignInBtn">Recevoir mon code par courriel</button>
             <div id="njokaOtpBox" hidden style="margin-top:16px;padding:14px;border:1px solid rgba(0,0,0,.12);border-radius:12px">
@@ -2537,7 +2541,7 @@ function tr(v){
  return out;
 }
 function excluded(el){
- return !el || el.closest("script,style,.lang-toggle,.card h3,.card-body,.tt-name,.my-ticket strong,.stub-body h3,.reco-item strong,.orga-head>span:first-child");
+ return !el || el.closest("script,style,.lang-toggle,.card h3,.card-body,.tt-name,.my-ticket strong,.stub-body h3,.reco-item strong,.orga-head>span:first-child,#njokaRefNotice");
 }
 function walk(root){
  if(!root) return;
@@ -2619,11 +2623,75 @@ window.njokaSupabase=sb;
 function $(id){return document.getElementById(id)}
 function en(){return document.documentElement.lang==="en"||localStorage.getItem("njokavibes-lang")==="en"}
 function msg(fr,enText){var t=en()?enText:fr;$("njokaAccountMsg").textContent=t;var r=$("njokaRoleMsg");if(r)r.textContent=t}
-// Parrainage : ?ref=CODE capté une fois (le premier lien gagne), gardé jusqu'à la création du profil.
-try{var refParam=new URLSearchParams(location.search).get("ref");
- if(refParam&&/^[A-Za-z0-9]{6,12}$/.test(refParam)&&!localStorage.getItem("njoka-ref"))
-   localStorage.setItem("njoka-ref",refParam.toUpperCase());
+// Parrainage : un lien ?ref=CODE ouvre directement la création de compte.
+// Le code cliqué remplace un ancien code gardé, pour que le nom affiché soit
+// bien celui du parrain qui a envoyé ce lien. Il est gardé jusqu'à la
+// création du profil, puis effacé par ensureProfile().
+var refArrival=false, refCode="", refState="none", refSponsorName="";
+try{
+ var refParams=new URLSearchParams(location.search);
+ refArrival=refParams.has("ref");
+ var refParam=refParams.get("ref");
+ if(refArrival){
+   if(refParam&&/^[A-Za-z0-9]{6,12}$/.test(refParam.trim())){
+     refCode=refParam.trim().toUpperCase();
+     localStorage.setItem("njoka-ref",refCode);
+     refState="checking";
+   }else{
+     localStorage.removeItem("njoka-ref");
+     refState="invalid";
+   }
+ }else{
+   refCode=(localStorage.getItem("njoka-ref")||"").toUpperCase();
+   if(/^[A-Z0-9]{6,12}$/.test(refCode))refState="checking";
+   else{refCode="";localStorage.removeItem("njoka-ref");}
+ }
 }catch(e){}
+function renderRefNotice(){
+ var box=$("njokaRefNotice"); if(!box)return;
+ if(refState==="none"){box.hidden=true;return}
+ box.hidden=false;
+ box.classList.toggle("is-invalid",refState==="invalid");
+ var fr="",enText="";
+ if(refState==="valid"&&refSponsorName){
+   fr="Invité par "+refSponsorName+" — créez votre compte ci-dessous, le lien de parrainage y sera lié.";
+   enText="Invited by "+refSponsorName+" — create your account below and the referral link will be attached to it.";
+ }else if(refState==="invalid"){
+   fr="Ce lien de parrainage n'est pas valide. Vous pouvez quand même créer votre compte ci-dessous.";
+   enText="This referral link is not valid. You can still create your account below.";
+ }else if(refState==="unavailable"){
+   fr="Vous arrivez avec un lien de parrainage : il sera lié à votre nouveau compte.";
+   enText="You arrived with a referral link: it will be linked to your new account.";
+ }else{
+   fr="Vérification du lien de parrainage…";
+   enText="Checking the referral link…";
+ }
+ $("njokaRefNoticeFr").textContent=fr;
+ $("njokaRefNoticeEn").textContent=enText;
+}
+async function loadRefSponsor(){
+ if(refState!=="checking"||!refCode){renderRefNotice();return}
+ renderRefNotice();
+ try{
+   var r=await sb.rpc("njoka_referral_sponsor_name",{p_ref_code:refCode});
+   if(r.error)throw r.error;
+   var name=typeof r.data==="string"?r.data.trim():"";
+   if(name){
+     refSponsorName=name;
+     refState="valid";
+   }else{
+     // Code inconnu : on ne garde pas une attribution qui ne peut pas aboutir,
+     // mais la création du compte reste ouverte.
+     refState="invalid";
+     try{localStorage.removeItem("njoka-ref")}catch(e){}
+   }
+ }catch(e){
+   // Fonction pas encore installée ou réseau : le code peut être valide,
+   // on le conserve pour l'attribution et on laisse créer le compte.
+   refState="unavailable";
+ }
+ renderRefNotice();
+}
 function pendingProfile(){try{return JSON.parse(localStorage.getItem("njoka-pending-profile")||"null")}catch(e){return null}}
 function reasonLabel(reason){
  var labels={referral_signup:["Compte créé avec votre lien","+100"],referral_subscription:["Abonnement d'un compte parrainé","+50"],redemption:["Échange : 1 mois gratuit","-500"],redemption_refund:["Échange refusé, pièces rendues","+500"],admin_adjustment:["Ajustement",""]};
@@ -2873,8 +2941,19 @@ async function refresh(){
  await loadReferral(user);
  return user;
 }
-if(localStorage.getItem("njoka-ref"))$("njokaRefNotice").hidden=false;
-setAccountMode(localStorage.getItem("njoka-ref")?"signup":"signin",false);
+setAccountMode(refState!=="none"?"signup":"signin",false);
+renderRefNotice();
+loadRefSponsor();
+if(refArrival){
+ // Arrivée par le lien partagé : aller directement à l'espace de création,
+ // sans voler le focus (pas de clavier qui s'ouvre tout seul sur téléphone).
+ window.requestAnimationFrame(function(){
+   window.setTimeout(function(){
+     var account=$("njokaAccount");
+     if(account)account.scrollIntoView({behavior:"auto",block:"start"});
+   },120);
+ });
+}
 /* Code OTP par courriel : 6 à 8 chiffres, lien magique en secours. */
 var otpEmail="",otpCreate=false,otpTimer=null,otpWait=0;
 function accountForm(){
